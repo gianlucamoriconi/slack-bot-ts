@@ -1,0 +1,11 @@
+# Ignorar archivos de entorno sensibles
+.env
+
+# Ignorar node_modules (no se necesita en el repo ya que puede regenerarse con npm install)
+node_modules/
+
+# Ignorar logs
+*.log
+
+# Ignorar archivos generados por el sistema operativo
+.DS_Store
