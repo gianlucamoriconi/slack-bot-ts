@@ -1,0 +1,6 @@
+En el mismo hilo vuelve a mandar el mensaje automático:
+https://nuvemshop.slack.com/archives/C6XBJD509/p1728481435682479?thread_ts=1728480902.050369&cid=C6XBJD509
+
+Ya fue corregido para Stats y para Security, falta trasladarlo al resto. Podríamos externalizar este mecanismo para hacer más facil la migración.
+También podríamos separar las rutas de sus configuraciones para tener los archivos de ruta más limpios y tener todas las configuraciones de cada ruta en una carpeta por separado, que en el archivo
+de ruta se utilicen funciones o componentes y se vean iguales en todas las rutas.
