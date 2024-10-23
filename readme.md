@@ -1,197 +1,150 @@
-# Documentación del Proyecto: **Slack Bot Tech Support**
+# Slack Bot de Soporte Técnico
 
-Este proyecto es un **Slack bot** que está diseñado para brindar soporte técnico a los usuarios en distintos temas como acceso a herramientas, problemas de seguridad y asistencia con productos de IT (Word, Excel, PowerPoint, etc.). El bot está configurado para procesar mensajes y responder en función de ciertas palabras clave, ofreciendo enlaces o botones de ayuda.
+Este proyecto es un bot de Slack diseñado para proporcionar asistencia técnica a través de un flujo de preguntas y respuestas interactivo. Utiliza un árbol de decisiones para guiar a los usuarios a través de diferentes opciones de soporte, con mensajes y opciones personalizables en varios idiomas (español y portugués).
 
-## Tabla de Contenidos
+## Características Principales
 
-1. [Requisitos](#requisitos)
-2. [Instalación](#instalación)
-3. [Variables de Entorno](#variables-de-entorno)
-4. [Estructura del Proyecto](#estructura-del-proyecto)
-5. [Uso](#uso)
-6. [Funciones del Bot](#funciones-del-bot)
-7. [Rutas Personalizadas](#rutas-personalizadas)
-8. [Control de Estado del Bot](#control-de-estado-del-bot)
-9. [Comandos Especiales](#comandos-especiales)
-10. [Consideraciones Adicionales](#consideraciones-adicionales)
+- **Interacción a través de Botones**: El bot ofrece un flujo de interacción donde los usuarios pueden seleccionar opciones mediante botones. Cada selección lleva a una nueva pregunta o a una respuesta específica según un árbol de decisiones.
+- **Manejo de Idiomas**: El bot identifica el idioma del usuario basándose en su correo electrónico y ajusta los mensajes entre español y portugués.
+- **Menciones Dinámicas a Equipos de Slack**: Utiliza un archivo `subteams.json` para mapear los nombres de los equipos a sus respectivos IDs de subgrupo, permitiendo que las menciones a equipos sean dinámicas y no hardcodeadas.
+- **Mensajes Ephemerales**: Los mensajes enviados como respuesta a la interacción son visibles solo para el usuario que selecciona las opciones, manteniendo la privacidad de la interacción.
 
-## Requisitos
+## Estructura del Árbol de Decisiones
 
-- Node.js (versión 14 o superior).
-- Cuenta en Slack con permisos para crear aplicaciones.
-- Token de Slack Bot y App-Level Token para el modo **Socket Mode**.
-- Permisos adecuados para el bot en el entorno de Slack.
+El árbol de decisiones está definido en un archivo JSON (`decisionTree.json`) que determina la estructura de los mensajes y las opciones disponibles para cada etapa del flujo de interacción. El archivo `decisionTree.json` tiene la siguiente estructura:
 
-## Instalación
+### Ejemplo de Estructura del JSON
 
-### Clonar el Repositorio
+\`\`\`json
+{
+    "start": {
+        "message": {
+            "es": "Hola, ¿cómo podemos ayudarte hoy? Selecciona una opción:",
+            "pt": "Olá, como podemos te ajudar hoje? Selecione uma opção:"
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Triage de issue",
+                    "pt": "Triagem de issue"
+                },
+                "next": "triage_issue"
+            },
+            {
+                "text": {
+                    "es": "Triage de problem",
+                    "pt": "Triagem de problema"
+                },
+                "next": "triage_problem"
+            },
+            {
+                "text": {
+                    "es": "Prioridad ticket a TS en Zendesk",
+                    "pt": "Prioridade de ticket para TS no Zendesk"
+                },
+                "next": "priority_ticket_ts"
+            },
+            {
+                "text": {
+                    "es": "Acceso a Stats / Admins",
+                    "pt": "Acesso ao Stats / Admins"
+                },
+                "next": "access_stats_admins"
+            },
+            {
+                "text": {
+                    "es": "Acceso a otra herramienta",
+                    "pt": "Acesso a outra ferramenta"
+                },
+                "next": "access_other_tool"
+            }
+        ]
+    },
+    "triage_issue": {
+        "message": {
+            "es": "<@l3-support-engineers>",
+            "pt": "<@l3-support-engineers>"
+        }
+    },
+    "triage_problem": {
+        "message": {
+            "es": "En este canal no realizamos triage de Problems...",
+            "pt": "Neste canal não realizamos triagem de Problems..."
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Necesito hablar con un humano",
+                    "pt": "Preciso falar com um humano"
+                },
+                "next": "mention_ts_l3"
+            }
+        ]
+    }
+    // ... Otros nodos del árbol
+}
+\`\`\`
 
-```bash
-git clone https://github.com/tu-repo/slack-bot-tech-support.git
-cd slack-bot-tech-support
-```
+### Descripción del JSON
 
-### Instalar Dependencias
+- **Nodos (`start`, `triage_issue`, `triage_problem`, etc.)**: Cada nodo del árbol de decisiones tiene un identificador único y puede contener un mensaje y un conjunto de opciones.
+- **\`message\`**: Define el mensaje que el bot enviará cuando el flujo llegue a ese nodo. Los mensajes están disponibles en diferentes idiomas (\`es\` para español y \`pt\` para portugués).
+- **\`options\`**: Es un array de opciones que el usuario puede seleccionar. Cada opción tiene un texto en varios idiomas y un campo \`next\` que define el siguiente nodo al que se dirige el flujo.
+- **\`next\`**: Define el siguiente nodo en el flujo de decisiones basado en la selección del usuario.
 
-Asegúrate de tener `Node.js` instalado y ejecuta el siguiente comando para instalar las dependencias necesarias:
+### Ejemplo de Flujo
 
-```bash
-npm install
-```
+1. El bot comienza en el nodo \`start\` y envía el mensaje de bienvenida en el idioma del usuario.
+2. El usuario selecciona una opción, como "Triage de issue".
+3. El bot dirige al usuario al nodo \`triage_issue\`, enviando el mensaje correspondiente (puede ser una mención a un equipo de soporte).
+4. Si el usuario selecciona "Necesito hablar con un humano" en cualquier parte del flujo, el bot puede dirigir al nodo \`mention_ts_l3\` para mencionar a un grupo de soporte específico.
 
-### Configurar el Archivo `.env`
+### Configuración y Uso de los Subteams
 
-El bot utiliza un archivo `.env` para cargar las variables de entorno. Crea un archivo `.env` en la raíz del proyecto con el siguiente contenido:
+El archivo \`subteams.json\` contiene un mapeo de nombres de equipos a sus IDs de subgrupo en Slack:
 
-```
-SLACK_BOT_TOKEN=xoxb-xxxxxxxxxx-xxxxxxxxxxx-xxxxxxxxxxxx
-SLACK_APP_TOKEN=xapp-1-xxxxxxxxxx-xxxxxxxxxxxxxx-xxxxxxxxxxxx
-SLACK_SIGNING_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-PORT=3000
-```
+\`\`\`json
+{
+    "l3-support-engineers": "S0123456789",
+    "ts-consumers": "S9876543210",
+    "ts-merchants": "S1234567890",
+    "ts-ecosystem": "S0987654321"
+}
+\`\`\`
 
-> Asegúrate de reemplazar los valores `xoxb-`, `xapp-` y `xxxxxxxx` por tus credenciales de Slack. Estas credenciales las puedes obtener en el panel de control de tu aplicación en [Slack API](https://api.slack.com/apps).
+La función \`interpolateSubteamMentions\` se utiliza para reemplazar menciones como \`<@l3-support-engineers>\` en el archivo \`decisionTree.json\` por su equivalente en el formato correcto de Slack \`<!subteam^SUBTEAM_ID>\`.
 
-## Variables de Entorno
+### Ejecución del Bot
 
-El archivo `.env` es fundamental para que el bot funcione correctamente. Aquí están las variables que necesitas definir:
+Para iniciar el bot:
 
-- **SLACK_BOT_TOKEN**: El token de tu bot de Slack (formato `xoxb-...`).
-- **SLACK_APP_TOKEN**: El App-Level Token (formato `xapp-...`).
-- **SLACK_SIGNING_SECRET**: El secret token de Slack para verificar la autenticidad de las solicitudes.
-- **PORT**: Puerto en el que se ejecutará la aplicación (por defecto 3000).
-
-## Estructura del Proyecto
-
-```
-slack-bot-tech-support/
-├── node_modules/                # Dependencias del proyecto
-├── routes/                      # Rutas específicas del bot
-│   ├── itSupportRoute.js        # Ruta para soporte de IT
-│   ├── securityRoute.js         # Ruta para soporte de seguridad
-│   ├── statsAccessRoute.js      # Ruta para el acceso a stats
-├── users/
-│   ├── getUserInfo.js           # Métodos relacionados con los usuarios (e.g., obtener correo)
-├── utils/
-│   ├── helpers.js               # Funciones compartidas para las rutas
-│   ├── automaticMessages.js     # Mensajes automáticos personalizados
-├── .env                         # Archivo de configuración de variables de entorno
-├── .gitignore                   # Archivos a ignorar en Git
-├── index.js                     # Archivo principal del bot
-├── package.json                 # Información del proyecto y dependencias
-└── package-lock.json            # Versión bloqueada de dependencias
-```
-
-### Descripción de Carpetas:
-
-- **routes/**: Contiene los archivos de rutas, que son responsables de manejar los diferentes tipos de solicitudes y respuestas del bot.
-- **users/**: Contiene las funciones relacionadas con los usuarios, como obtener el correo electrónico para determinar el idioma del mensaje.
-- **utils/**: Contiene funciones reutilizables como generación de pares de palabras clave, verificación si el bot ya ha respondido, y los mensajes automáticos en distintos idiomas.
-
-## Uso
-
-### Iniciar el Bot
-
-Para iniciar el bot, simplemente ejecuta el siguiente comando:
-
-```bash
+\`\`\`bash
 npm start
-```
+\`\`\`
 
-El bot estará ejecutándose en el puerto definido en tu archivo `.env` y estará conectado a tu cuenta de Slack para escuchar mensajes.
+Para detener o activar el bot, los usuarios autorizados pueden usar los siguientes comandos en el canal:
 
-### Comandos Disponibles
+- **Desactivar el bot**: \`/botoff\`
+- **Activar el bot**: \`/boton\`
 
-El bot puede ser controlado directamente desde Slack utilizando comandos que permitan apagar o encender sus funciones de escucha.
+### Requisitos
 
-- **/boton**: Activa el bot.
-- **/botoff**: Desactiva el bot.
+- Node.js 14 o superior.
+- Slack App configurada con permisos de \`chat:write\`, \`users:read\`, \`usergroups:read\`, \`channels:read\`.
+- Variables de entorno configuradas en un archivo \`.env\`.
 
-Estos comandos están restringidos a usuarios específicos, cuyo ID de Slack está registrado en el bot.
+### Archivos y Estructura
 
-## Funciones del Bot
+- \`index.js\`: Archivo principal que gestiona la lógica del bot y las interacciones.
+- \`decisionTree/decisionTree.json\`: Define el flujo de decisiones y los mensajes.
+- \`utils/interpolateSubteamMentions.js\`: Función que convierte menciones de subteams a su formato correcto.
+- \`utils/hasBotRepliedInThread.js\`: Verifica si el bot ya ha respondido en un hilo.
+- \`subteams.json\`: Mapeo de nombres de grupos de soporte a sus IDs de Slack.
 
-### 1. **Stats Access**
-Esta ruta maneja solicitudes relacionadas con el acceso a la herramienta "Stats". El bot detecta palabras clave como "acceso" y "stats", y responde con un mensaje automático en español o portugués dependiendo del idioma del usuario.
+### Contribución
 
-### 2. **IT Support**
-Esta ruta maneja problemas relacionados con productos de IT como Word, Excel, PowerPoint, etc. Si el mensaje contiene palabras clave como "acceso" y una de estas herramientas, el bot responde con una orientación hacia el canal de IT Support.
+1. Crea un *fork* del repositorio.
+2. Crea una nueva *branch* (\`feature/nueva-funcionalidad\`).
+3. Realiza tus cambios y asegúrate de que todas las funciones nuevas estén documentadas y probadas.
+4. Abre un *pull request* hacia la rama principal.
 
-### 3. **Security**
-Si el mensaje detecta problemas relacionados con herramientas de seguridad como Slack, Amplitude, Asana, el bot responde con un mensaje que redirige al canal de soporte de seguridad.
-
-## Rutas Personalizadas
-
-Cada ruta maneja palabras clave específicas y responde con un mensaje personalizado. Estas rutas utilizan pares de palabras clave (e.g., "acceso" y "stats") y responden si ambas palabras están presentes en el mensaje.
-
-Las rutas están definidas en los archivos de `routes/`:
-
-- **itSupportRoute.js**: Soporte para herramientas de IT.
-- **securityRoute.js**: Soporte para herramientas de seguridad.
-- **statsAccessRoute.js**: Soporte para acceso a Stats.
-
-### Ejemplo de Configuración de Rutas:
-
-```javascript
-import { statsAccess } from './routes/statsAccessRoute.js';
-import { itSupport } from './routes/itSupportRoute.js';
-import { security } from './routes/securityRoute.js';
-
-// Ejemplo de cómo el bot procesa cada ruta
-app.message(async ({ message, say }) => {
-    const messageText = message.text.toLowerCase();
-    const lang = await userMethods.getLanguageFromEmail(message.user);
-
-    await statsAccess.route(messageText, lang, say, message);
-    await itSupport.route(messageText, lang, say, message);
-    await security.route(messageText, lang, say, message);
-});
-```
-
-## Control de Estado del Bot
-
-El bot tiene la capacidad de ser activado o desactivado por ciertos usuarios autorizados. Cuando el bot está **desactivado**, no procesa mensajes.
-
-- **Estado activo**: El bot escucha y responde a los mensajes.
-- **Estado inactivo**: El bot no escucha ni responde a los mensajes.
-
-### Usuarios Autorizados
-
-Solo ciertos usuarios pueden activar o desactivar el bot. Los IDs de los usuarios autorizados están definidos en el archivo `index.js`:
-
-```javascript
-const authorizedUsers = ['U0143A872GP', 'U12345678', 'U87654321'];  // IDs de Slack autorizados
-```
-
-## Comandos Especiales
-
-El bot puede ser activado o desactivado mediante comandos que solo los usuarios autorizados pueden usar:
-
-- **/boton**: Activa el bot.
-- **/botoff**: Desactiva el bot.
-
-## Consideraciones Adicionales
-
-1. **Permisos en Slack**:
-   Asegúrate de que tu bot tenga los permisos adecuados en la configuración de OAuth & Permissions de Slack. Entre ellos, necesitarás:
-   - `channels:history`
-   - `groups:history`
-   - `chat:write`
-   - `users:read`
-   - `commands`
-
-2. **Modo Socket**:
-   El bot usa **Socket Mode**, lo que significa que no necesita un servidor expuesto públicamente para recibir eventos de Slack.
-
-3. **Reconexión Automática**:
-   Si el bot se desconecta, intenta reconectar automáticamente.
-
----
-
-## Contacto
-
-Si tienes alguna duda sobre el proyecto o deseas contribuir, por favor contacta al administrador del repositorio.
-
----
-
-Esta estructura de documentación debe proporcionar una visión clara de cómo configurar, ejecutar y usar tu bot de soporte técnico en Slack. Puedes agregar más detalles según las necesidades del proyecto.
