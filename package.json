@@ -5,11 +5,14 @@
   "main": "index.js",
   "dependencies": {
     "@slack/bolt": "^3.22.0",
+    "csv-writer": "^1.6.0",
     "dotenv": "^10.0.0"
   },
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "echo \"No test specified\" && exit 1"
+    "test": "echo \"No test specified\" && exit 1",
+    "getMessages": "node utils/getMessages.js",
+    "getSubteams": "node utils/getSubteams.js"
   }
 }

@@ -1,6 +1,50 @@
-En el mismo hilo vuelve a mandar el mensaje automático:
-https://nuvemshop.slack.com/archives/C6XBJD509/p1728481435682479?thread_ts=1728480902.050369&cid=C6XBJD509
 
-Ya fue corregido para Stats y para Security, falta trasladarlo al resto. Podríamos externalizar este mecanismo para hacer más facil la migración.
-También podríamos separar las rutas de sus configuraciones para tener los archivos de ruta más limpios y tener todas las configuraciones de cada ruta en una carpeta por separado, que en el archivo
-de ruta se utilicen funciones o componentes y se vean iguales en todas las rutas.
+### 14-10-2024
+Borraron el mensaje y el bot no encontró el thread donde responder y mandó mensaje directo al canal:
+https://nuvemshop.slack.com/archives/C6XBJD509/p1728910346402609
+
+La solución sería que si no encuentra el thread o mensaje, no responda. 
+Hay "escuchas" que son de type message pero subtype 'message_deleted', esos deberíamos ignorarlos.
+Ejemplo:
+{
+  'Escuchamos un mensaje': {
+    type: 'message',
+    subtype: 'message_deleted',
+    previous_message: {
+      user: 'U01TC7JGXPY',
+      type: 'message',
+      ts: '1728910320.553319',
+      edited: [Object],
+      client_msg_id: 'cece5fa0-1b09-4bda-b028-01a6f38b574a',
+      text: 'Oi, pessoal. Criei o ticket na sexta feira mas não recebi retorno. Como faço?',
+      team: 'T0C2G1ACC',
+      thread_ts: '1728654639.869359',
+      parent_user_id: 'U01TC7JGXPY',
+      blocks: [Array]
+    },
+    channel: 'C6XBJD509',
+    hidden: true,
+    deleted_ts: '1728910320.553319',
+    event_ts: '1728910344.000300',
+    ts: '1728910344.000300',
+    channel_type: 'channel'
+  }
+}
+
+### Tree, como usa Security
+Abarcar todos los mensajes y ofrecerle caminos a quien escribe.
+Pedidos de acceso, prioridad de issues, de tickets.
+¿Vale la pena una IA que entienda contexto y responda en base a eso? 
+¿Debería ignorar nuestros mensajes?
+
+### Tiempo de primera respuesta
+¿Cuanto tiempo tardamos en responder una thread en el canal?
+Hay que saber diferenciar el tipo de mensaje (issue, acceso a una herramienta, etc)
+Categorizar el tipo de consulta.
+Medir la efectividad del bot (hay que pensar cómo medirlo).
+
+### Separar un ambiente de prueba en el codigo
+Hoy el bot no responde si el mensaje fue enviado por alguno de los integrantes de L3 (hardcodeado el user ID de cada uno).
+Por lo tanto, si queremos probarlo, tenemos que comentar esa parte. Ya tenemos un canal donde probar #bot-tech-support-test, 
+estaría bueno aprovechar eso como un ambiente de prueba y poder activar el bot para que funcione solo en ese canal y responda nuestros mensajes
+para probarlo.

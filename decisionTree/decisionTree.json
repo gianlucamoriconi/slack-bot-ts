@@ -1,0 +1,242 @@
+{
+    "start": {
+        "message": {
+            "es": "Hola, ¿cómo podemos ayudarte hoy? Selecciona una opción:",
+            "pt": "Olá, como podemos te ajudar hoje? Selecione uma opção:"
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Triage de issue",
+                    "pt": "Triagem de issue"
+                },
+                "next": "triage_issue"
+            },
+            {
+                "text": {
+                    "es": "Triage de problem",
+                    "pt": "Triagem de problem"
+                },
+                "next": "triage_problem"
+            },
+            {
+                "text": {
+                    "es": "Prioridad ticket a TS en Zendesk",
+                    "pt": "Prioridade de ticket para TS no Zendesk"
+                },
+                "next": "priority_ticket_ts"
+            },
+            {
+                "text": {
+                    "es": "Acceso a Stats / Admins",
+                    "pt": "Acesso ao Stats / Admins"
+                },
+                "next": "access_stats_admins"
+            },
+            {
+                "text": {
+                    "es": "Acceso a otra herramienta",
+                    "pt": "Acesso a outra ferramenta"
+                },
+                "next": "access_other_tool"
+            }
+        ]
+    },
+    "triage_issue": {
+        "message": {
+            "es": "<@l3-support-engineers>",
+            "pt": "<@l3-support-engineers>"
+        }
+    },
+    "triage_problem": {
+        "message": {
+            "es": "En este canal no realizamos triage de Problems, de eso se encarga el equipo de Tech Solutions, podés escribirles en este canal: https://nuvemshop.slack.com/archives/C01EC7NLF5Y",
+            "pt": "Neste canal não realizamos triagem de Problems, isso é responsabilidade da equipe de Tech Solutions, você pode escrever para eles neste canal: https://nuvemshop.slack.com/archives/C01EC7NLF5Y"
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Necesito hablar con un humano",
+                    "pt": "Preciso falar com um humano"
+                },
+                "next": "mention_ts_l3"
+            }
+        ]
+    },
+    "priority_ticket_ts": {
+        "message": {
+            "es": "Selecciona el equipo al cual enviaste el ticket",
+            "pt": "Selecione a equipe para a qual você enviou o ticket"
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "TS Consumers",
+                    "pt": "TS Consumers"
+                },
+                "next": "mention_ts_consumers"
+            },
+            {
+                "text": {
+                    "es": "TS Merchants",
+                    "pt": "TS Merchants"
+                },
+                "next": "mention_ts_merchants"
+            },
+            {
+                "text": {
+                    "es": "TS Ecosystem",
+                    "pt": "TS Ecosystem"
+                },
+                "next": "mention_ts_ecosystem"
+            }
+        ]
+    },
+    "access_stats_admins": {
+        "message": {
+            "es": "¡Hola! Si necesitás ayuda con el acceso a *Stats*, te pedimos que cargues un ticket acá: https://tiendanube.atlassian.net/servicedesk/customer/portal/12.",
+            "pt": "Olá! Se você precisar de ajuda com o acesso ao *Stats*, pedimos que você abra um ticket aqui: https://tiendanube.atlassian.net/servicedesk/customer/portal/12."
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Necesito ayuda",
+                    "pt": "Preciso de ajuda"
+                },
+                "next": "mention_ts_l3"
+            }
+        ]
+    },
+    "access_other_tool": {
+        "message": {
+            "es": "Por favor, especifica la herramienta para la que necesitas acceso.",
+            "pt": "Por favor, especifique a ferramenta para a qual você precisa de acesso."
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Asana",
+                    "pt": "Asana"
+                },
+                "next": "asana"
+            },
+            {
+                "text": {
+                    "es": "Gmail",
+                    "pt": "Gmail"
+                },
+                "next": "gmail"
+            },
+            {
+                "text": {
+                    "es": "Amplitude",
+                    "pt": "Amplitude"
+                },
+                "next": "amplitude"
+            },
+            {
+                "text": {
+                    "es": "Pritunl",
+                    "pt": "Pritunl"
+                },
+                "next": "pritunl"
+            },
+            {
+                "text": {
+                    "es": "Otra",
+                    "pt": "Otra"
+                },
+                "next": "other_tool_help"
+            }
+        ]
+    },
+    "other_tool_help": {
+        "message": {
+            "es": "Contanos cuál es la herramienta, mientras tanto, mencionamos al equipo para que te ayude <@l3-support-engineers>",
+            "pt": "Diga-nos qual é a ferramenta, enquanto isso mencionamos a equipe para ajudá-lo"
+        }
+    },
+    "asana": {
+        "message": {
+            "es": "Aquí no administramos el acceso a Asana. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
+            "pt": "Aqui não gerenciamos o acesso a Asana. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
+        },
+        "options": [{
+            "text": {
+                "es": "Necesito ayuda humana",
+                "pt": "Preciso de ajuda humana"
+            },
+            "next": "mention_ts_l3"
+        }]
+    },
+    "amplitude": {
+        "message": {
+            "es": "Aquí no administramos el acceso a Amplitude. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
+            "pt": "Aqui não gerenciamos o acesso a Amplitude. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
+        },
+        "options": [{
+            "text": {
+                "es": "Necesito ayuda humana",
+                "pt": "Preciso de ajuda humana"
+            },
+            "next": "mention_ts_l3"
+        }]
+    },
+    "gmail": {
+        "message": {
+            "es": "Aquí no administramos el acceso a Gmail. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
+            "pt": "Aqui não gerenciamos o acesso a Gmail. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
+        },
+        "options": [{
+            "text": {
+                "es": "Necesito ayuda humana",
+                "pt": "Preciso de ajuda humana"
+            },
+            "next": "mention_ts_l3"
+        }]
+    },
+    "pritunl": {
+        "message": {
+            "es": "Aquí no administramos el acceso a Pritunl. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
+            "pt": "Aqui não gerenciamos o acesso a Pritunl. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
+        },
+        "options": [{
+            "text": {
+                "es": "Necesito ayuda humana",
+                "pt": "Preciso de ajuda humana"
+            },
+            "next": "mention_ts_l3"
+        }]
+    },
+    "mention_ts_l3": {
+        "message": {
+            "es": "<@l3-support-engineers>",
+            "pt": "<@l3-support-engineers>"
+        }
+    },
+    "mention_ts_consumers": {
+        "message": {
+            "es": "<@ts-consumers-ar> <@ts-consumers-br>",
+            "pt": "<@ts-consumers-ar> <@ts-consumers-br>"
+        }
+    },
+    "mention_ts_merchants": {
+        "message": {
+            "es": "<@ts-merchants>",
+            "pt": "<@ts-merchants>"
+        }
+    },
+    "mention_ts_ecosystem": {
+        "message": {
+            "es": "<@ts-ecosystem>",
+            "pt": "<@ts-ecosystem>"
+        }
+    },
+    "end": {
+        "message": {
+            "es": "Gracias por utilizar el soporte. ¡Que tengas un buen día!",
+            "pt": "Obrigado por utilizar o suporte. Tenha um bom dia!"
+        },
+        "options": []
+    }
+}

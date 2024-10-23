@@ -1,8 +1,8 @@
 import { generatePairs, containsPair, alreadyAnswered } from '../utils/helpers.js';
 import { automaticMessages } from '../utils/automaticMessages.js';
 
-const keywords = ["acceder", "acceso", "acesso", "permiso", "permissões"];
-const tools = ["amplitude", "asana", "slack"];
+const keywords = ["acceder", "acceso", "acesso", "permiso", "permissões", "restaurar senha"];
+const tools = ["amplitude", "asana", "slack", "gmail", "loom"];
 const pairs = generatePairs(keywords, tools);
 const defaultMessage = "Orientación a Security"; // Texto de respaldo obligatorio
 
