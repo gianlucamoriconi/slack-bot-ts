@@ -11,7 +11,7 @@ config();
 const port = process.env.port || 3000;
 const helpUserId = "U0143A872GP"; //Gianni 
 let isBotActive = true; 
-const authorizedUsers = ['D028H4ZLB0U', 'D04J7HM712A', 'D02EW3466F6'];
+const authorizedUsers = ['D028H4ZLB0U', 'D04J7HM712A', 'D02EW3466F6', 'U8P47LNLF', 'U83H492AX', 'U02L00RUR9U', 'U01AGCUUDQX', 'U05STFZTSSD', 'U014HL1GQQH', 'U01LPQT5H9Q'];
 
 const app = new App({
     token: process.env.SLACK_BOT_TOKEN,
@@ -33,10 +33,11 @@ const subteams = JSON.parse(fs.readFileSync(path.resolve('subteams.json'), 'utf-
 // Función para verificar si el usuario está autorizado
 function isAuthorizedUser(userId) {
     try {
-        authorizedUsers.includes(userId);
+        return authorizedUsers.includes(userId);
     } catch (error) {
         console.log(error);
-    } 
+        return false; // Si hay un error, retornar `false` para no bloquear la lógica.
+    }
 }
 
 async function showMenu(say, message, nodeId, lang = 'es') {
@@ -124,14 +125,20 @@ app.message(async ({ message, say }) => {
         return;
     }
 
+    // Verificar si el mensaje es parte de un hilo
+    if (message.thread_ts) {
+        console.log("El mensaje es parte de un hilo, no se enviará el mensaje de inicio.");
+        return;
+    }
+
     // Establecemos el idioma del mensaje por el email del usuario que escribe
     const lang = await userMethods.getLanguageFromEmail(userId);
     
-    const threadId = message.thread_ts || message.ts;
+    const threadId = message.ts; // Cambiar a `message.ts` ya que no es parte de un hilo
     const channelId = message.channel;
 
     // Verificar si el bot ya ha respondido en este hilo antes de enviar el mensaje de inicio
-    const alreadyReplied = await hasBotRepliedInThread(threadId, channelId, 'start');
+    const alreadyReplied = await hasBotRepliedInThread(threadId, channelId, decisionTree, 'start');
 
     if (!alreadyReplied) {
         await showMenu(say, message, 'start', lang);
@@ -139,6 +146,7 @@ app.message(async ({ message, say }) => {
         console.log("El bot ya respondió en este hilo, no se enviará el mensaje de inicio nuevamente.");
     }
 });
+
 
 
 // Manejo de las interacciones con los botones del menú
