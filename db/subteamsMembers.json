@@ -1,0 +1,61 @@
+{
+  "tech-support-team": {
+    "id": "SBRV5D0MN",
+    "members": [
+      "U83H492AX",
+      "U8P47LNLF",
+      "UUJM7FZ1B",
+      "U0143A872GP",
+      "U014HL1GQQH",
+      "U019A702CUA",
+      "U01AGCUUDQX",
+      "U01K92D1GLQ",
+      "U01LPQT5H9Q",
+      "U026PTLCF8X",
+      "U02L00RUR9U",
+      "U05STFZTSSD"
+    ]
+  },
+  "l3-support-engineers": {
+    "id": "S02EWUSFSCU",
+    "members": [
+      "U83H492AX",
+      "U0143A872GP",
+      "U019A702CUA",
+      "U026PTLCF8X"
+    ]
+  },
+  "ts-merchants": {
+    "id": "S03DEG2FRA5",
+    "members": [
+      "U8P47LNLF",
+      "UUJM7FZ1B",
+      "U01K92D1GLQ",
+      "U02PR5XVD0R",
+      "U05STFZTSSD"
+    ]
+  },
+  "ts-consumers-br": {
+    "id": "S03CM9C4KDM",
+    "members": [
+      "U014HL1GQQH",
+      "U01AGCUUDQX",
+      "U02L00RUR9U"
+    ]
+  },
+  "ts-consumers-ar": {
+    "id": "S03DHR9GWQ1",
+    "members": [
+      "U014HL1GQQH",
+      "U01LPQT5H9Q",
+      "U02L00RUR9U"
+    ]
+  },
+  "ts-ecosystem": {
+    "id": "S03RYRLUGNM",
+    "members": [
+      "U026PTLCF8X",
+      "U063V29C064"
+    ]
+  }
+}

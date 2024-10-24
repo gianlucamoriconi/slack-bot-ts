@@ -10,9 +10,7 @@ const { App } = pkg;
 config(); 
 const port = process.env.port || 3000;
 const helpUserId = "U0143A872GP"; //Gianni 
-let isBotActive = true; 
-const authorizedUsers = ['D028H4ZLB0U', 'D04J7HM712A', 'D02EW3466F6', 'U8P47LNLF', 'U83H492AX', 'U02L00RUR9U', 'U01AGCUUDQX', 'U05STFZTSSD', 'U014HL1GQQH', 'U01LPQT5H9Q'];
-
+let isBotActive = true;
 const app = new App({
     token: process.env.SLACK_BOT_TOKEN,
     appToken: process.env.SLACK_BOT_APP_LEVEL_TOKEN,
@@ -23,12 +21,23 @@ const app = new App({
 
 export const slackClient = app.client;
 
+
 // Cargar el árbol de decisiones desde un archivo JSON
 const decisionTree = JSON.parse(fs.readFileSync(path.resolve('./decisionTree/decisionTree.json'), 'utf-8'));
 
-// Cargar subteams
-const subteams = JSON.parse(fs.readFileSync(path.resolve('subteams.json'), 'utf-8'));
+// Cargar subteams desde el archivo JSON
+const subteams = JSON.parse(fs.readFileSync(path.resolve('db/subteamsMembers.json'), 'utf-8'));
 
+// Crear un objeto más intuitivo para los usuarios autorizados
+const authorizedUsersGroups = {
+    techSupportTeam: subteams["tech-support-team"]
+};
+
+// Combinar todos los usuarios autorizados en una sola lista
+const authorizedUsers = [
+    ...authorizedUsersGroups.techSupportTeam.members
+];
+// const authorizedUsers = ['U0143A872GP', 'D028H4ZLB0U', 'D04J7HM712A', 'D02EW3466F6', 'U8P47LNLF', 'U83H492AX', 'U02L00RUR9U', 'U01AGCUUDQX', 'U05STFZTSSD', 'U014HL1GQQH', 'U01LPQT5H9Q'];
 
 // Función para verificar si el usuario está autorizado
 function isAuthorizedUser(userId) {
