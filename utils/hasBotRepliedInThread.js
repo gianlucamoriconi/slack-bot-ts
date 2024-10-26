@@ -1,21 +1,26 @@
 import { slackClient } from '../index.js';
 
-export async function hasBotRepliedInThread(threadId, channelId, nodeId, decisionTree) {
+export async function hasBotRepliedInThread(threadId, channelId, decisionTree, startNode) {
+    if (!threadId || !channelId) {
+        console.log("No se pudo verificar el hilo porque falta threadId o channelId.");
+        return false;
+    }
+
     try {
         const result = await slackClient.conversations.replies({
             channel: channelId,
             ts: threadId
         });
 
-        // Buscar si hay un mensaje del bot que contiene el texto del nodo actual
-        for (const message of result.messages) {
-            if (message.bot_id && message.text && message.text.includes(decisionTree[nodeId].message['es'])) {
-                return true; // Si ya se envió un mensaje del nodo `start`, retornamos `true`
-            }
+        if (result.messages) {
+            const startMessage = decisionTree[startNode].message['es'] || decisionTree[startNode].message['pt'];
+            // Recorre las respuestas del hilo y verifica si el bot ya respondió con el mensaje de inicio
+            return result.messages.some(msg => msg.bot_id && msg.text.includes(startMessage));
         }
+
         return false;
     } catch (error) {
         console.error('Error al verificar si el bot ya respondió en el hilo:', error);
-        return false; // En caso de error, asumimos que no se ha respondido
+        return false;
     }
 };

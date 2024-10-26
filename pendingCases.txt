@@ -48,3 +48,14 @@ Hoy el bot no responde si el mensaje fue enviado por alguno de los integrantes d
 Por lo tanto, si queremos probarlo, tenemos que comentar esa parte. Ya tenemos un canal donde probar #bot-tech-support-test, 
 estaría bueno aprovechar eso como un ambiente de prueba y poder activar el bot para que funcione solo en ese canal y responda nuestros mensajes
 para probarlo.
+
+
+### Evitar muchos mensajes del bot
+Creemos que no hace falta dejar el historico mensaje tras mensaje, quizás podamos editar o poner algo que solo lo vea el usuario que está interactuando.
+
+### Tickets
+Este caso trajo un ticket de It, deberíamos directamente orientar a #it-support:
+https://nuvemshop.slack.com/archives/C6XBJD509/p1729796402697659
+
+Si traen un ticket de Zendesk
+

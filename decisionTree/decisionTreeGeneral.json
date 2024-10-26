@@ -39,6 +39,20 @@
                     "pt": "Acesso a outra ferramenta"
                 },
                 "next": "access_other_tool"
+            },
+            {
+                "text": {
+                    "es": "Ayuda técnica general",
+                    "pt": "Ajuda técnica geral"
+                },
+                "next":"mention_ts_l3"
+            },
+            {
+                "text": {
+                    "es": "No quiero ayuda de bot",
+                    "pt": "Não quero ajuda de bot"
+                },
+                "next":"no_help"
             }
         ]
     },
@@ -94,8 +108,8 @@
     },
     "access_stats_admins": {
         "message": {
-            "es": "¡Hola! Si necesitás ayuda con el acceso a *Stats*, te pedimos que cargues un ticket acá: https://tiendanube.atlassian.net/servicedesk/customer/portal/12.",
-            "pt": "Olá! Se você precisar de ajuda com o acesso ao *Stats*, pedimos que você abra um ticket aqui: https://tiendanube.atlassian.net/servicedesk/customer/portal/12."
+            "es": "Si necesitás ayuda con el acceso a *Stats*, te pedimos que cargues un ticket acá: https://tiendanube.atlassian.net/servicedesk/customer/portal/12.",
+            "pt": "Se você precisar de ajuda com o acesso ao *Stats*, pedimos que você abra um ticket aqui: https://tiendanube.atlassian.net/servicedesk/customer/portal/12."
         },
         "options": [
             {
@@ -140,6 +154,13 @@
                     "pt": "Pritunl"
                 },
                 "next": "pritunl"
+            },
+            {
+                "text": {
+                    "es": "VPN",
+                    "pt": "VPN"
+                },
+                "next": "vpn"
             },
             {
                 "text": {
@@ -208,6 +229,19 @@
             "next": "mention_ts_l3"
         }]
     },
+    "vpn": {
+        "message": {
+            "es": "Aquí no administramos el acceso a VPN. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
+            "pt": "Aqui não gerenciamos o acesso a VPN. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
+        },
+        "options": [{
+            "text": {
+                "es": "Necesito ayuda humana",
+                "pt": "Preciso de ajuda humana"
+            },
+            "next": "mention_ts_l3"
+        }]
+    },
     "mention_ts_l3": {
         "message": {
             "es": "<@l3-support-engineers>",
@@ -230,6 +264,12 @@
         "message": {
             "es": "<@ts-ecosystem>",
             "pt": "<@ts-ecosystem>"
+        }
+    },
+    "no_help":{
+        "message": {
+            "es": "Elegiste no avanzar con el bot. ¡Que tengas un buen día!",
+            "pt": "Elegiste no avanzar con el bot. Tenha um bom dia!"
         }
     },
     "end": {
