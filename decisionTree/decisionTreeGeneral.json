@@ -45,14 +45,14 @@
                     "es": "Ayuda técnica general",
                     "pt": "Ajuda técnica geral"
                 },
-                "next":"mention_ts_l3"
+                "next": "mention_ts_l3"
             },
             {
                 "text": {
                     "es": "No quiero ayuda de bot",
                     "pt": "Não quero ajuda de bot"
                 },
-                "next":"no_help"
+                "next": "no_help"
             }
         ]
     },
@@ -60,7 +60,16 @@
         "message": {
             "es": "<@l3-support-engineers>",
             "pt": "<@l3-support-engineers>"
-        }
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "triage_problem": {
         "message": {
@@ -74,6 +83,13 @@
                     "pt": "Preciso falar com um humano"
                 },
                 "next": "mention_ts_l3"
+            },
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
             }
         ]
     },
@@ -114,10 +130,17 @@
         "options": [
             {
                 "text": {
-                    "es": "Necesito ayuda",
-                    "pt": "Preciso de ajuda"
+                    "es": "Necesito hablar con un humano",
+                    "pt": "Preciso falar com um humano"
                 },
                 "next": "mention_ts_l3"
+            },
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
             }
         ]
     },
@@ -175,98 +198,188 @@
         "message": {
             "es": "Contanos cuál es la herramienta, mientras tanto, mencionamos al equipo para que te ayude <@l3-support-engineers>",
             "pt": "Diga-nos qual é a ferramenta, enquanto isso mencionamos a equipe para ajudá-lo"
-        }
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Necesito ayuda humana",
+                    "pt": "Preciso de ajuda humana"
+                },
+                "next": "mention_ts_l3"
+            },
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "asana": {
         "message": {
             "es": "Aquí no administramos el acceso a Asana. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
             "pt": "Aqui não gerenciamos o acesso a Asana. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
         },
-        "options": [{
-            "text": {
-                "es": "Necesito ayuda humana",
-                "pt": "Preciso de ajuda humana"
+        "options": [
+            {
+                "text": {
+                    "es": "Necesito ayuda humana",
+                    "pt": "Preciso de ajuda humana"
+                },
+                "next": "mention_ts_l3"
             },
-            "next": "mention_ts_l3"
-        }]
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "amplitude": {
         "message": {
             "es": "Aquí no administramos el acceso a Amplitude. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
             "pt": "Aqui não gerenciamos o acesso a Amplitude. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
         },
-        "options": [{
-            "text": {
-                "es": "Necesito ayuda humana",
-                "pt": "Preciso de ajuda humana"
+        "options": [
+            {
+                "text": {
+                    "es": "Necesito ayuda humana",
+                    "pt": "Preciso de ajuda humana"
+                },
+                "next": "mention_ts_l3"
             },
-            "next": "mention_ts_l3"
-        }]
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "gmail": {
         "message": {
             "es": "Aquí no administramos el acceso a Gmail. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
             "pt": "Aqui não gerenciamos o acesso a Gmail. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
         },
-        "options": [{
-            "text": {
-                "es": "Necesito ayuda humana",
-                "pt": "Preciso de ajuda humana"
+        "options": [
+            {
+                "text": {
+                    "es": "Necesito ayuda humana",
+                    "pt": "Preciso de ajuda humana"
+                },
+                "next": "mention_ts_l3"
             },
-            "next": "mention_ts_l3"
-        }]
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "pritunl": {
         "message": {
             "es": "Aquí no administramos el acceso a Pritunl. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
             "pt": "Aqui não gerenciamos o acesso a Pritunl. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
         },
-        "options": [{
-            "text": {
-                "es": "Necesito ayuda humana",
-                "pt": "Preciso de ajuda humana"
+        "options": [
+            {
+                "text": {
+                    "es": "Necesito ayuda humana",
+                    "pt": "Preciso de ajuda humana"
+                },
+                "next": "mention_ts_l3"
             },
-            "next": "mention_ts_l3"
-        }]
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "vpn": {
         "message": {
             "es": "Aquí no administramos el acceso a VPN. Creo que podés conseguirlo en Security https://nuvemshop.slack.com/archives/C34MR9ASG",
             "pt": "Aqui não gerenciamos o acesso a VPN. Eu acho que você pode conseguir isso em Security https://nuvemshop.slack.com/archives/C34MR9ASG"
         },
-        "options": [{
-            "text": {
-                "es": "Necesito ayuda humana",
-                "pt": "Preciso de ajuda humana"
-            },
-            "next": "mention_ts_l3"
-        }]
+        "options": [
+            {
+                "text": {
+                    "es": "Necesito ayuda humana",
+                    "pt": "Preciso de ajuda humana"
+                },
+                "next": "mention_ts_l3"
+            }
+        ]
     },
     "mention_ts_l3": {
         "message": {
             "es": "<@l3-support-engineers>",
             "pt": "<@l3-support-engineers>"
-        }
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "mention_ts_consumers": {
         "message": {
             "es": "<@ts-consumers-ar> <@ts-consumers-br>",
             "pt": "<@ts-consumers-ar> <@ts-consumers-br>"
-        }
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "mention_ts_merchants": {
         "message": {
             "es": "<@ts-merchants>",
             "pt": "<@ts-merchants>"
-        }
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "mention_ts_ecosystem": {
         "message": {
             "es": "<@ts-ecosystem>",
             "pt": "<@ts-ecosystem>"
-        }
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
-    "no_help":{
+    "no_help": {
         "message": {
             "es": "Elegiste no avanzar con el bot. ¡Que tengas un buen día!",
             "pt": "Elegiste no avanzar con el bot. Tenha um bom dia!"
@@ -276,7 +389,6 @@
         "message": {
             "es": "Gracias por utilizar el soporte. ¡Que tengas un buen día!",
             "pt": "Obrigado por utilizar o suporte. Tenha um bom dia!"
-        },
-        "options": []
+        }
     }
 }
