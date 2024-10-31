@@ -1,6 +1,6 @@
-import { slackClient } from '../index.js';
+import { slackClient } from '../config/botConfig.js';
 
-export async function hasBotRepliedInThread(threadId, channelId, decisionTree, startNode) {
+export async function hasBotRepliedInThread(threadId, channelId, startNode) {
     if (!threadId || !channelId) {
         console.log("No se pudo verificar el hilo porque falta threadId o channelId.");
         return false;

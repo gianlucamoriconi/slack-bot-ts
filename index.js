@@ -3,18 +3,29 @@ import { isAuthorizedUser, messageContainsMentionToAuthorizedUser } from './util
 import { userMethods } from './users/getUserInfo.js';
 import { showMenu } from './slackInteractions/showMenu.js';
 import { deletePreviousMessagesInThread } from './utils/deletePreviousMessagesInThread.js';
+import { hasBotRepliedInThread } from './utils/hasBotRepliedInThread.js';
 
 // Maneja el evento de mensajes
 app.message(async ({ message, say }) => {
     if (message.subtype && ['bot_message', 'message_deleted', 'message_changed'].includes(message.subtype)) return;
 
+    const threadId = message.ts;
+    const channelId = message.channel;
     const messageText = message.text?.toLowerCase() || "";
     const userId = message.user;
 
     if (!userId || isAuthorizedUser(userId) || messageContainsMentionToAuthorizedUser(messageText)) return;
+    
+    // Verifica si el bot ya ha respondido en este hilo
+    const alreadyReplied = await hasBotRepliedInThread(threadId, channelId, 'start');
 
-    const lang = await userMethods.getLanguageFromEmail(userId);
-    await showMenu(say, message, 'start', lang);
+    if (!alreadyReplied) {
+        // Si no ha respondido, envía el mensaje de "start"
+        const lang = await userMethods.getLanguageFromEmail(userId);
+        await showMenu(say, message, 'start', lang);
+    } else {
+        console.log("El bot ya respondió en este hilo, no se enviará el mensaje de inicio nuevamente.");
+    }
 });
 
 // Manejo de las interacciones con los botones del menú
@@ -36,17 +47,33 @@ app.action(/option_.+/, async ({ body, ack, say }) => {
 
 // Escuchar el evento de desconexión del servidor
 app.client.on('disconnect', async () => {
-    console.log('El bot ha sido desconectado. Reintentando la conexión...');
-    try {
-        await app.start();
-        console.log('Bot reconectado con éxito.');
-    } catch (error) {
-        console.error('Error al reconectar el bot:', error);
-    }
+    console.log('El bot ha sido desconectado. Intentando reconectar en 5 segundos...');
+    setTimeout(async () => {
+        try {
+            await app.start();
+            console.log('Bot reconectado con éxito.');
+        } catch (error) {
+            console.error('Error al intentar reconectar el bot:', error);
+        }
+    }, 5000); // Esperar 5 segundos antes de intentar reconectar
 });
+
 
 // Inicia la aplicación
 (async () => {
-    await app.start();
-    console.log('Bot ejecutándose');
+    try {
+        await app.start();
+        console.log('Bot ejecutándose');
+    } catch (error) {
+        console.error('Error al iniciar el bot:', error);
+        // Intentar reconectar después de un breve tiempo de espera
+        setTimeout(async () => {
+            try {
+                await app.start();
+                console.log('Intento de reconexión exitoso.');
+            } catch (reconnectError) {
+                console.error('Error en el intento de reconexión:', reconnectError);
+            }
+        }, 5000);
+    }
 })();
