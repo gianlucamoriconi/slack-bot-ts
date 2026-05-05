@@ -1,5 +1,5 @@
 {
-    "version": "1.2.1",
+    "version": "1.2.4",
     "last_updated": "2026-05-05",
     "entries": [
         {
@@ -43,6 +43,12 @@
             "topic": "Login Stats vs Admin",
             "question": "Estoy logueado en Stats pero el administrador me pide iniciar sesión, ¿está bien?",
             "answer": "Sí, es comportamiento esperado. Stats y los administradores de Tiendanube/Nuvemshop tienen sistemas de login separados — tenés que iniciar sesión en ambos por separado, aunque uses los mismos datos."
+        },
+        {
+            "id": "admin-store-input-screen",
+            "topic": "Pantalla 'Ingresá a cualquier tienda como empleado' / error 'No se pudo identificar la tienda'",
+            "question": "En el admin me aparece la pantalla 'Ingresá a cualquier tienda como empleado de Tiendanube', o me sale el error 'No se pudo identificar la tienda. Revisá el valor ingresado y volvé a intentar'. ¿Qué pongo? ¿Va mi email de empleado?",
+            "answer": "Si estabas en la pantalla *'Ingresá a cualquier tienda como empleado'* y te apareció el error *'No se pudo identificar la tienda. Revisá el valor ingresado y volvé a intentar.'*, tené en cuenta que ese campo pide datos de la *TIENDA* a la que querés entrar — no tu email de empleado (un error muy común que dispara este mismo mensaje). Verificá lo que ingresaste contra estas opciones, en orden de confiabilidad:\n\n• *Email de la tienda*: el que aparece en Stats al buscar esa tienda (https://stats.tiendanube.com). Es el más estable, recomendado.\n• *Dominio* de la tienda (ej: etiquetanegra.us).\n• *URL completa* de la tienda. A veces no matchea (path, redirect, dominio custom u otra particularidad) — dejala como último recurso.\n\nSi no sabés ninguno, abrí la tienda en Stats y copiá el email desde ahí. Si ya probaste con datos correctos y el error persiste, puede ser un problema del sistema — avisanos para revisarlo."
         },
         {
             "id": "stats-password-recovery-not-found",

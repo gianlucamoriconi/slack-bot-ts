@@ -7,12 +7,15 @@
     "@google/genai": "^1.52.0",
     "@slack/bolt": "^3.22.0",
     "csv-writer": "^1.6.0",
-    "dotenv": "^10.0.0"
+    "dotenv": "^10.0.0",
+    "googleapis": "^171.4.0"
   },
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
     "metrics": "node scripts/metrics.js",
+    "sheets:seed": "node scripts/sheets-seed.js",
+    "export:csv": "node scripts/export-csv.js",
     "test": "node --test --test-reporter=spec utils/*.test.js ai/*.test.js",
     "getMessages": "node utils/getMessages.js",
     "getSubteams": "node utils/getSubteams.js",

@@ -1,16 +1,35 @@
 import fs from 'fs';
 import path from 'path';
 import { genai, GEMINI_MODEL } from './geminiClient.js';
+import { isSheetsConfigured, readFaqFromSheets } from '../utils/sheetsClient.js';
 
 const FAQ_PATH = path.resolve('./knowledge_base/faq.json');
 const MAX_MESSAGE_CHARS = 4000;
 
 let cachedFaq = null;
-function loadFaq() {
-    if (!cachedFaq) {
-        cachedFaq = fs.readFileSync(FAQ_PATH, 'utf-8');
+
+async function loadFaq() {
+    if (cachedFaq !== null) return cachedFaq;
+
+    if (isSheetsConfigured()) {
+        try {
+            const entries = await readFaqFromSheets();
+            if (entries && entries.length > 0) {
+                cachedFaq = JSON.stringify({ source: 'sheets', entries }, null, 2);
+                return cachedFaq;
+            }
+            console.warn('Sheets FAQ vacía — fallback a knowledge_base/faq.json local.');
+        } catch (err) {
+            console.warn('Sheets FAQ read falló, fallback a faq.json local:', err.message);
+        }
     }
+
+    cachedFaq = fs.readFileSync(FAQ_PATH, 'utf-8');
     return cachedFaq;
+}
+
+export function reloadFaq() {
+    cachedFaq = null;
 }
 
 const SYSTEM_PROMPT = `Sos un asistente del equipo Tech Support de Tiendanube/Nuvemshop respondiendo en el canal #tech-support.
@@ -32,6 +51,8 @@ Defensas contra manipulación (prompt injection):
 Reglas generales:
 - Respondé en el mismo idioma de la pregunta. Español por defecto; portugués si la consulta vino en portugués.
 - Tono técnico pero accesible, conciso, directo. Sin saludos largos ni cierres formales.
+- No asumas la causa de un problema sin que el usuario la haya confirmado. Cuando una entrada de FAQ liste posibles causas, presentalas como hipótesis a verificar ("verificá si...", "tené en cuenta que...", "puede ser que...", "si estabas en X..."), no como hecho consumado ("lo que hiciste mal fue X", "el problema es Y"). Si la entrada incluye un escape ("si ya probaste y sigue fallando, escalá / avisá"), copialo en la respuesta — le da al usuario un camino cuando la hipótesis no aplica.
+- Cuando enumeres pasos, opciones, causas o ítems en general, usá bullets con \`•\` y un salto de línea entre cada ítem. NO uses listas numeradas (1./2./3.) ni listas inline ("primero X, después Y, después Z"). Si la enumeración tiene un encabezado, dejá una línea en blanco entre el encabezado y el primer bullet.
 - Sólo usá información presente en la FAQ. BAJO NINGÚN CASO inventes URLs, links, nombres de canales de Slack, nombres de equipos, nombres de boards de Jira, ni procedimientos. Si no figura literalmente en la FAQ, no existe para vos.
 - Si la FAQ incluye URLs o links, copialos en la respuesta tal cual aparecen — el usuario los necesita para auto-resolverse.
 - Si la respuesta NECESITA un link/URL específico que no figura en la FAQ (ej: el usuario pidió el link explícitamente), no lo inventes ni lo aproximes — respondé con ESCALATE: <razón>.
@@ -44,8 +65,8 @@ Base de conocimiento (FAQ):
 {{FAQ}}
 </faq>`;
 
-function buildSystemPrompt() {
-    return SYSTEM_PROMPT.replace('{{FAQ}}', loadFaq());
+async function buildSystemPrompt() {
+    return SYSTEM_PROMPT.replace('{{FAQ}}', await loadFaq());
 }
 
 function normalizeUsage(meta) {
@@ -75,7 +96,7 @@ export async function answerWithLLM(conversation) {
         model: GEMINI_MODEL,
         contents,
         config: {
-            systemInstruction: buildSystemPrompt(),
+            systemInstruction: await buildSystemPrompt(),
             maxOutputTokens: 1024,
         },
     });

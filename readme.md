@@ -96,15 +96,31 @@ slack-bot-tech-support/
 │   ├── interpolateSubteamMentions.js
 │   ├── messageVerification.js
 │   ├── threadContext.js             # historia del hilo + flags (escaló / TS tomó la posta)
-│   └── metrics.js                   # append a JSONL de interacciones y feedback
+│   ├── metrics.js                   # append a JSONL + dual-write a Sheets
+│   ├── metricsSummary.js            # computeMetrics + formatSummary (compartido CLI/Slack)
+│   └── sheetsClient.js              # cliente Google Sheets (FAQ + Interactions + Feedback)
 ├── scripts/
-│   └── metrics.js                   # imprime resumen (npm run metrics)
-└── metrics/                         # logs JSONL (no se commitean)
+│   ├── metrics.js                   # imprime resumen (npm run metrics)
+│   └── sheets-seed.js               # migra faq.json al Sheet (npm run sheets:seed)
+├── metrics/                         # logs JSONL (no se commitean)
+├── slack-app-manifest.yaml          # config completa de la Slack App (importable en api.slack.com)
+└── migration/                       # CSVs exportados desde JSONL/FAQ (para importar a Sheets a mano)
 ```
 
 ---
 
 ## Cómo correr localmente
+
+### Checklist mínimo para que el bot responda en `#tech-support`
+
+- [ ] Slack App creada (lo más rápido: importar [`slack-app-manifest.yaml`](slack-app-manifest.yaml))
+- [ ] App-Level Token generado (`xapp-...`) y app instalada en el workspace
+- [ ] Bot invitado al canal: `/invite @nombre-del-bot` en `#tech-support`
+- [ ] `db/subteamsMembers.json` actualizado con los user IDs autorizados (whitelist de TS)
+- [ ] `.env` completo con las 4 variables obligatorias (3 tokens de Slack + `GEMINI_API_KEY`) y `CHANNEL_ID_TECH_SUPPORT`
+- [ ] `npm install && npm start`
+
+Lo que sigue es el detalle de cada paso.
 
 ### 1. Variables de entorno
 
@@ -120,14 +136,41 @@ cp .env.example .env
 | `SLACK_BOT_APP_LEVEL_TOKEN` | Slack App → Basic Information → App-Level Tokens (scope `connections:write`, `xapp-...`) |
 | `SLACK_SIGNING_SECRET` | Slack App → Basic Information → Signing Secret |
 | `GEMINI_API_KEY` | https://aistudio.google.com/apikey → Create API Key |
+| `GOOGLE_SHEET_ID` | ID del Sheet (de la URL: `docs.google.com/spreadsheets/d/{ID}/edit`). Opcional — sin esto, FAQ y métricas viven solo en disco. |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | Contenido del JSON del service account de Google Cloud (todo en una línea, con comillas simples afuera). Opcional. |
 
-### 2. Slack App — scopes y eventos requeridos
+### 2. Crear y configurar la Slack App
 
-- **Bot Token Scopes mínimos**: `chat:write`, `users:read`, `users:read.email`, `usergroups:read`, `channels:history`.
+**Camino rápido (recomendado): importar el manifest**
+
+El repo incluye [`slack-app-manifest.yaml`](slack-app-manifest.yaml) con toda la config (scopes, slash commands, events, Socket Mode, Interactivity) ya definida. Para usarlo:
+
+1. Andá a https://api.slack.com/apps.
+2. *Create New App* → *From an app manifest*.
+3. Seleccioná tu workspace → *Next*.
+4. Pegá el contenido del archivo YAML → *Next* → *Create*.
+
+Eso te crea la app con todo configurado en un solo paso.
+
+**Pasos manuales adicionales** (no se pueden meter en el manifest):
+
+a. **Generar el App-Level Token**. *Basic Information* → *App-Level Tokens* → *Generate Token and Scopes*. Name: `socket-mode`. Scope: `connections:write`. Generate. Te da un token `xapp-...` → eso es `SLACK_BOT_APP_LEVEL_TOKEN`.
+
+b. **Instalar la app en el workspace**. *Install App* → *Install to Workspace*. Aprobá los scopes. El Bot User OAuth Token (`xoxb-...`) que te muestra es `SLACK_BOT_TOKEN`.
+
+c. **Copiar el Signing Secret**. *Basic Information* → *App Credentials* → `Signing Secret`. Ese es `SLACK_SIGNING_SECRET`.
+
+**Camino manual** (sin manifest):
+
+Si preferís configurarlo a mano (o necesitás ajustar algo después de importar):
+
+- **Bot Token Scopes mínimos**: `chat:write`, `users:read`, `users:read.email`, `usergroups:read`, `channels:history`, `commands`.
 - **Bot Token Scopes opcionales** (solo si el bot va a operar en canales privados): `groups:history`. Si el bot solo opera en canales públicos, **dropear** `groups:history`, `im:history` y `mpim:history` reduce el blast radius si el token leakea.
 - **Event Subscriptions** (Socket Mode habilitado): `message.channels`.
+- **Slash Commands**: registrar `/ts-bot-metrics` (descripción: *"Show bot activity summary"*; usage hint vacío). Con Socket Mode no requiere Request URL — Slack rutea el comando por la WebSocket existente.
 - **Socket Mode**: ON.
-- **Interactivity & Shortcuts**: ON (necesario para los botones de feedback; con Socket Mode no requiere Request URL).
+- **Interactivity & Shortcuts**: ON (necesario para los botones de feedback y el slash command; con Socket Mode no requiere Request URL).
+- Después agregar scopes o comandos: *Install App* → *Reinstall to Workspace* para que Slack los active.
 
 ### 3. Instalación
 
@@ -142,6 +185,45 @@ npm start          # producción
 npm run dev        # con nodemon
 ```
 
+### 5. Invitar el bot al canal
+
+Una vez levantado el bot, hay que **agregarlo al canal donde tiene que escuchar** (típicamente `#tech-support`). Slack solo le manda eventos de canales donde el bot es miembro. Tres formas de hacerlo:
+
+- **Desde el canal**: tipear `/invite @nombre-del-bot` en `#tech-support`. La forma más rápida.
+- **Por menú**: click en el nombre del canal (arriba) → pestaña *Integrations* → *Add apps* → seleccionar la app del bot → *Add*.
+- **Por miembros**: click en el nombre del canal → *Members* → *Add people* → buscar el bot user → *Add*.
+
+Si la app no aparece en el autocompletar de `/invite`, fijate que esté instalada en el workspace (Slack App settings → *Install App*).
+
+### 6. Datos manuales del workspace
+
+Hay dos pedazos de información que **no vienen del manifest ni se autodescubren** — los tenés que conseguir vos del workspace y configurar a mano. Si no, el bot va a funcionar mal o de manera insegura.
+
+**a. `CHANNEL_ID_TECH_SUPPORT` en `.env`** — ID del canal donde el bot escucha.
+
+Cómo obtenerlo: en Slack click en el nombre del canal (header) → al final del modal aparece *"Channel ID"* → copiar (formato `C0XXXXXXXX`). Pegarlo en `.env` como `CHANNEL_ID_TECH_SUPPORT=C0XXXXXXXX`.
+
+Sin esta variable seteada, **el bot responde en cualquier canal donde lo invites** — riesgo si alguien lo agrega por error a un canal sensible. Con la variable seteada, el bot ignora mensajes de cualquier canal que no sea ese ID. Defensa en profundidad.
+
+**b. `db/subteamsMembers.json`** — whitelist de TS team.
+
+Este archivo mapea los subteams de Slack (`tech-support-team`, `l3-support-engineers`, `ts-merchants`, `ts-consumers-ar`, `ts-consumers-br`, `ts-ecosystem`) a sus IDs y a la lista de user IDs miembros. Lo consume [authorizedUsers/subteamsValidation.js](authorizedUsers/subteamsValidation.js) para construir la whitelist `authorizedUsers`. Esa lista define quién:
+
+- Puede ejecutar `/ts-bot-metrics`.
+- "Toma la posta" en hilos (cuando uno de ellos escribe, el bot deja de responder en ese hilo).
+- No dispara al bot al escribir en `#tech-support` (los TS no necesitan ayuda del bot).
+
+Para refrescarlo cuando cambien los miembros de los subteams en Slack, hay scripts incluidos:
+
+```bash
+npm run getSubteams        # genera db/subteams.json — mapeo de nombres a IDs de subteam
+npm run getSubteamMembers  # genera db/subteamsMembers.json — incluye los user IDs por team
+```
+
+Ambos requieren que `.env` tenga el `SLACK_BOT_TOKEN` ya configurado y la app instalada con scope `usergroups:read` (incluido en el manifest). Después de regenerar el archivo, **reiniciá el bot** para que tome los nuevos miembros — no hay refresco automático.
+
+> ⚠️ Si el repo se clona en otro workspace (por ej. el handoff a Brasil), los user IDs de `subteamsMembers.json` **no aplican** — son IDs específicos del workspace de Tiendanube. Hay que correr los dos scripts en el workspace nuevo para regenerarlos antes del primer arranque.
+
 Logs esperados:
 ```
 Bot ejecutándose con Gemini.
@@ -150,9 +232,53 @@ Bot ejecutándose con Gemini.
 [feedback] ts=1715000000.001 positive from=U01ABC2D3
 ```
 
+### Externalizar FAQ y métricas a Google Sheets (opcional)
+
+Por defecto la FAQ vive en `knowledge_base/faq.json` (en el repo) y las métricas en `metrics/*.jsonl` (locales al server). Para que el equipo entero pueda editar la FAQ sin tocar código y ver métricas en vivo, se puede mover todo a un Google Sheet privado.
+
+**Setup en Google Cloud + Drive (una vez)**:
+
+1. **Crear/usar un Google Cloud project** en https://console.cloud.google.com.
+2. **Habilitar la Google Sheets API**: APIs & Services → Library → buscar "Google Sheets API" → Enable.
+3. **Crear un service account**: IAM & Admin → Service Accounts → Create. Nombre sugerido: `slack-bot-tech-support`. No requiere roles a nivel project.
+4. **Generar la JSON key**: click en el service account → Keys → Add Key → Create new key → JSON. Te baja un archivo.
+5. **Crear el Sheet** en Google Drive (vacío). Anotá el ID que sale en la URL.
+6. **Compartir el Sheet** con:
+   - El email del service account (`client_email` en el JSON), permiso *Editor* — el bot escribe métricas.
+   - TS team (Gianni, Rami, Mikas, etc.), permiso *Editor* — editan la FAQ.
+   - Opcional: leads o resto del equipo como *Viewer* para que vean métricas.
+7. **Setear envs** en `.env`:
+   ```
+   GOOGLE_SHEET_ID=...
+   GOOGLE_SERVICE_ACCOUNT_JSON='{"type":"service_account",...}'
+   ```
+8. **Migrar la FAQ actual al Sheet**:
+   ```bash
+   npm run sheets:seed
+   ```
+   Crea las tabs `FAQ`, `Interactions`, `Feedback` si no existen, sube las 12 entradas del `faq.json` con headers, e inicializa las tabs de métricas.
+
+**Comportamiento del bot con Sheets activo**:
+
+- Lee la FAQ desde la tab `FAQ` al startup (con cache en memoria). Si Sheets falla o está vacío, fallback automático a `knowledge_base/faq.json` local.
+- Cada interacción top-level se appendea a la tab `Interactions` (fire-and-forget). Si Sheets falla, queda en `metrics/interactions.jsonl` local.
+- Cada feedback (👍/👎) se appendea a la tab `Feedback` con permalink. Si falla, queda en `metrics/feedback.jsonl`.
+
+**Cuándo NO usarlo**: si el bot procesa volumen alto (>60 mensajes/min sostenido), los rate limits de Sheets API empiezan a importar. En ese escenario conviene mover métricas a un store dedicado (BigQuery, Datadog) y dejar Sheets solo para FAQ.
+
 ### Métricas
 
-Las interacciones top-level y los clicks de feedback se loguean en `metrics/*.jsonl`. Para ver un resumen:
+Las interacciones top-level y los clicks de feedback se loguean en `metrics/*.jsonl` (y opcionalmente en Sheets, ver sección anterior). Hay dos formas de ver el resumen:
+
+**Desde Slack (cualquier autorizado, en cualquier canal o en DM con el bot)**:
+
+```
+/ts-bot-metrics
+```
+
+Devuelve un mensaje ephemeral (solo lo ve quien lo pidió) con outcomes, satisfacción y tokens consumidos. Usuarios fuera de la whitelist `authorizedUsers` reciben un mensaje de rechazo.
+
+**Desde la consola del server (CLI)**:
 
 ```bash
 npm run metrics

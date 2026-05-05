@@ -6,6 +6,8 @@ import { getThreadContext } from './utils/threadContext.js';
 import { interpolateSubteamMentions } from './utils/interpolateSubteamMentions.js';
 import { answerWithLLM } from './ai/answerWithLLM.js';
 import { logInteraction, logFeedback } from './utils/metrics.js';
+import { computeMetrics, formatSummary } from './utils/metricsSummary.js';
+import { isSheetsConfigured } from './utils/sheetsClient.js';
 
 const subteams = JSON.parse(fs.readFileSync(path.resolve('db/subteamsMembers.json'), 'utf-8'));
 
@@ -132,6 +134,31 @@ app.action(/^feedback_(positive|negative)$/, async ({ body, ack, client }) => {
     }
 });
 
+app.command('/ts-bot-metrics', async ({ command, ack, respond }) => {
+    await ack();
+
+    if (!isAuthorizedUser(command.user_id)) {
+        await respond({
+            response_type: 'ephemeral',
+            text: 'Only the Tech Support team can view metrics.',
+        });
+        console.log(`[metrics:reject] user=${command.user_id}`);
+        return;
+    }
+
+    try {
+        const summary = formatSummary(computeMetrics());
+        await respond({ response_type: 'ephemeral', text: summary });
+        console.log(`[metrics:served] user=${command.user_id}`);
+    } catch (err) {
+        console.error('Error sirviendo /ts-bot-metrics:', err);
+        await respond({
+            response_type: 'ephemeral',
+            text: `Could not read metrics: ${err.message}`,
+        });
+    }
+});
+
 app.client.on('disconnect', async () => {
     console.log('Bot desconectado, reintentando en 5s...');
     setTimeout(async () => {
@@ -147,7 +174,10 @@ app.client.on('disconnect', async () => {
 (async () => {
     try {
         await app.start();
-        console.log(`Bot ejecutándose con Gemini.`);
+        const storage = isSheetsConfigured()
+            ? 'Sheets + JSONL local (fallback)'
+            : 'JSONL local';
+        console.log(`Bot ejecutándose con Gemini. Storage: ${storage}.`);
     } catch (error) {
         console.error('Error al iniciar el bot:', error);
         process.exit(1);

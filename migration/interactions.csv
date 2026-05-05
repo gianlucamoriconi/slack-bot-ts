@@ -1,0 +1,10 @@
+timestamp,thread_ts,channel_id,user_id,outcome,tokens_in,tokens_out,reason,error
+2026-05-05T15:44:47.042Z,1777995883.854149,C0B1UT7LK8C,U07QC5UQU0N,errored,,,,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNAVAILABLE""}}"
+2026-05-05T15:45:27.178Z,1777995922.004629,C0B1UT7LK8C,U07QC5UQU0N,answered,2230,115,,
+2026-05-05T17:26:47.700Z,1778002002.810869,C0B1UT7LK8C,U0B1JTLLN2X,errored,,,,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNAVAILABLE""}}"
+2026-05-05T17:27:14.053Z,1778002025.351049,C0B1UT7LK8C,U0B1JTLLN2X,answered,2250,37,,
+2026-05-05T17:29:15.532Z,1778002151.305299,C0B1UT7LK8C,U0B1JTLLN2X,answered,2227,70,,
+2026-05-05T17:31:34.113Z,1778002288.702939,C0B1UT7LK8C,U0B1JTNJ5QB,answered,2231,144,,
+2026-05-05T17:37:10.332Z,1778002626.450799,C0B1UT7LK8C,U0B1JTLLN2X,answered,2227,129,,
+2026-05-05T18:05:18.466Z,1778004313.706779,C0B1UT7LK8C,U07QC5UQU0N,answered,2488,46,,
+2026-05-05T19:05:30.177Z,1778007925.683339,C0B1UT7LK8C,U07QC5UQU0N,answered,2893,162,,

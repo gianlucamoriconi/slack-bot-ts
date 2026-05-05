@@ -1,0 +1,46 @@
+# Slack App Manifest — Tech Support Bot
+#
+# Cómo usarlo:
+#   1. Andá a https://api.slack.com/apps
+#   2. Create New App → From an app manifest
+#   3. Seleccioná tu workspace → Next
+#   4. Pegá el contenido de este archivo (YAML) → Next → Create
+#
+# Después del manifest hay que hacer 3 cosas manuales (ver README sección "Crear y configurar la Slack App"):
+#   a. Generar el App-Level Token (xapp-...) en Basic Information → App-Level Tokens
+#   b. Install App → Install to Workspace (genera el Bot Token xoxb-...)
+#   c. Copiar el Signing Secret de Basic Information → App Credentials
+
+display_information:
+  name: Tech Support Bot
+  description: AI-powered Q&A bot for #tech-support
+  background_color: "#2c3e50"
+
+features:
+  bot_user:
+    display_name: Tech Support Bot
+    always_online: true
+  slash_commands:
+    - command: /ts-bot-metrics
+      description: Show bot activity summary
+      usage_hint: ""
+      should_escape: false
+
+oauth_config:
+  scopes:
+    bot:
+      - chat:write
+      - users:read
+      - users:read.email
+      - usergroups:read
+      - channels:history
+      - commands
+
+settings:
+  event_subscriptions:
+    bot_events:
+      - message.channels
+  interactivity:
+    is_enabled: true
+  socket_mode_enabled: true
+  token_rotation_enabled: false
