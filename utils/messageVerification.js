@@ -20,6 +20,8 @@ export function messageContainsMentionToAuthorizedUser(messageText) {
         subteams['ts-ecosystem']?.id
     ].filter(Boolean);
 
+    console.log(authorizedSubteams);
+
     const containsSubteamMention = authorizedSubteams.some(subteamId => messageText.includes(`<!subteam^${subteamId}>`));
 
     return containsUserMention || containsSubteamMention;

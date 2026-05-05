@@ -381,14 +381,23 @@
     },
     "no_help": {
         "message": {
-            "es": "Elegiste no avanzar con el bot. ¡Que tengas un buen día!",
-            "pt": "Elegiste no avanzar con el bot. Tenha um bom dia!"
-        }
+            "es": "Elegiste no avanzar con el bot.",
+            "pt": "Elegiste no avanzar con el bot."
+        },
+        "options": [
+            {
+                "text": {
+                    "es": "Volver al inicio",
+                    "pt": "Voltar ao início"
+                },
+                "next": "start"
+            }
+        ]
     },
     "end": {
         "message": {
-            "es": "Gracias por utilizar el soporte. ¡Que tengas un buen día!",
-            "pt": "Obrigado por utilizar o suporte. Tenha um bom dia!"
+            "es": "Gracias por utilizar el soporte.",
+            "pt": "Obrigado por utilizar o suporte."
         }
     }
 }

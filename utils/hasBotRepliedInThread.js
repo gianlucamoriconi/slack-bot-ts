@@ -1,6 +1,9 @@
+import fs from 'fs';
+import path from 'path';
 import { slackClient } from '../config/botConfig.js';
 
 export async function hasBotRepliedInThread(threadId, channelId, startNode) {
+    
     if (!threadId || !channelId) {
         console.log("No se pudo verificar el hilo porque falta threadId o channelId.");
         return false;
@@ -11,6 +14,8 @@ export async function hasBotRepliedInThread(threadId, channelId, startNode) {
             channel: channelId,
             ts: threadId
         });
+
+        const decisionTree = JSON.parse(fs.readFileSync(path.resolve('./decisionTree/decisionTreeGeneral.json'), 'utf-8'));
 
         if (result.messages) {
             const startMessage = decisionTree[startNode].message['es'] || decisionTree[startNode].message['pt'];

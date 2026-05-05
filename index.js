@@ -7,21 +7,39 @@ import { hasBotRepliedInThread } from './utils/hasBotRepliedInThread.js';
 
 // Maneja el evento de mensajes
 app.message(async ({ message, say }) => {
+    console.log(message);
     if (message.subtype && ['bot_message', 'message_deleted', 'message_changed'].includes(message.subtype)) return;
 
-    const threadId = message.ts;
+    const threadId = message.thread_ts || message.ts; // Usa `thread_ts` si existe, sino usa `ts`
     const channelId = message.channel;
     const messageText = message.text?.toLowerCase() || "";
     const userId = message.user;
 
-    if (!userId || isAuthorizedUser(userId) || messageContainsMentionToAuthorizedUser(messageText)) return;
+    // Si el mensaje es parte de un hilo, obtenemos el mensaje inicial
+    let originalUserId = userId;
+    if (message.thread_ts) {
+        try {
+            const result = await app.client.conversations.replies({
+                channel: channelId,
+                ts: message.thread_ts
+            });
+            // Obtiene el autor del mensaje inicial (primero en `messages`)
+            originalUserId = result.messages[0]?.user || userId;
+        } catch (error) {
+            console.error('Error obteniendo el mensaje inicial del hilo:', error);
+            return;
+        }
+    }
+
+    // Verificar si el autor del mensaje inicial es un usuario autorizado
+    if (isAuthorizedUser(originalUserId) || messageContainsMentionToAuthorizedUser(messageText)) return;
     
     // Verifica si el bot ya ha respondido en este hilo
     const alreadyReplied = await hasBotRepliedInThread(threadId, channelId, 'start');
 
     if (!alreadyReplied) {
         // Si no ha respondido, envía el mensaje de "start"
-        const lang = await userMethods.getLanguageFromEmail(userId);
+        const lang = await userMethods.getLanguageFromEmail(originalUserId);
         await showMenu(say, message, 'start', lang);
     } else {
         console.log("El bot ya respondió en este hilo, no se enviará el mensaje de inicio nuevamente.");
@@ -58,7 +76,6 @@ app.client.on('disconnect', async () => {
     }, 5000); // Esperar 5 segundos antes de intentar reconectar
 });
 
-
 // Inicia la aplicación
 (async () => {
     try {
@@ -66,7 +83,6 @@ app.client.on('disconnect', async () => {
         console.log('Bot ejecutándose');
     } catch (error) {
         console.error('Error al iniciar el bot:', error);
-        // Intentar reconectar después de un breve tiempo de espera
         setTimeout(async () => {
             try {
                 await app.start();
