@@ -1,95 +1,155 @@
+import fs from 'fs';
+import path from 'path';
 import { app } from './config/botConfig.js';
 import { isAuthorizedUser, messageContainsMentionToAuthorizedUser } from './utils/messageVerification.js';
-import { userMethods } from './users/getUserInfo.js';
-import { showMenu } from './slackInteractions/showMenu.js';
-import { deletePreviousMessagesInThread } from './utils/deletePreviousMessagesInThread.js';
-import { hasBotRepliedInThread } from './utils/hasBotRepliedInThread.js';
+import { getThreadContext } from './utils/threadContext.js';
+import { interpolateSubteamMentions } from './utils/interpolateSubteamMentions.js';
+import { answerWithLLM } from './ai/answerWithLLM.js';
+import { logInteraction, logFeedback } from './utils/metrics.js';
 
-// Maneja el evento de mensajes
+const subteams = JSON.parse(fs.readFileSync(path.resolve('db/subteamsMembers.json'), 'utf-8'));
+
+const ALLOWED_CHANNEL_ID = process.env.CHANNEL_ID_TECH_SUPPORT;
+const ALLOWED_CHANNEL_TYPES = new Set(['channel', 'group']);
+
+const ESCALATION_TEMPLATE = '<@l3-support-engineers> esta consulta necesita ayuda humana.';
+const ERROR_TEMPLATE = '<@l3-support-engineers> tuve un problema procesando la consulta — pueden revisarla?';
+
+function buildReply(body, userId, isFirstResponse) {
+    return isFirstResponse ? `Hola, <@${userId}>!\n${body}` : body;
+}
+
+function feedbackBlocks(answerText) {
+    return [
+        { type: 'section', text: { type: 'mrkdwn', text: answerText } },
+        {
+            type: 'actions',
+            block_id: 'feedback',
+            elements: [
+                { type: 'button', action_id: 'feedback_positive', text: { type: 'plain_text', text: '👍 Útil', emoji: true }, value: 'positive' },
+                { type: 'button', action_id: 'feedback_negative', text: { type: 'plain_text', text: '👎 No útil', emoji: true }, value: 'negative' },
+            ],
+        },
+    ];
+}
+
 app.message(async ({ message, say }) => {
-    console.log(message);
     if (message.subtype && ['bot_message', 'message_deleted', 'message_changed'].includes(message.subtype)) return;
 
-    const threadId = message.thread_ts || message.ts; // Usa `thread_ts` si existe, sino usa `ts`
+    // Solo procesamos canales públicos/privados — bloquea DMs y group DMs
+    if (!ALLOWED_CHANNEL_TYPES.has(message.channel_type)) return;
+
+    // Si hay channel allowlist configurado, restringir al canal autorizado
+    if (ALLOWED_CHANNEL_ID && message.channel !== ALLOWED_CHANNEL_ID) return;
+
+    const threadId = message.thread_ts || message.ts;
     const channelId = message.channel;
-    const messageText = message.text?.toLowerCase() || "";
+    const messageText = message.text || '';
     const userId = message.user;
 
-    // Si el mensaje es parte de un hilo, obtenemos el mensaje inicial
-    let originalUserId = userId;
+    if (isAuthorizedUser(userId) || messageContainsMentionToAuthorizedUser(messageText.toLowerCase())) return;
+
+    const ctx = await getThreadContext(channelId, threadId, { isAuthorized: isAuthorizedUser });
+
     if (message.thread_ts) {
-        try {
-            const result = await app.client.conversations.replies({
-                channel: channelId,
-                ts: message.thread_ts
-            });
-            // Obtiene el autor del mensaje inicial (primero en `messages`)
-            originalUserId = result.messages[0]?.user || userId;
-        } catch (error) {
-            console.error('Error obteniendo el mensaje inicial del hilo:', error);
+        if (!ctx.botEngaged) return;
+        if (ctx.hasEscalated) return;
+        if (ctx.humanTookOver) return;
+    } else {
+        if (ctx.botEngaged) return;
+    }
+
+    const isFirstResponse = !message.thread_ts;
+    const baseLog = { threadTs: threadId, channelId, userId };
+
+    try {
+        const result = await answerWithLLM(ctx.conversation);
+
+        if (result.escalate) {
+            const body = interpolateSubteamMentions(ESCALATION_TEMPLATE, subteams);
+            await say({ text: buildReply(body, userId, isFirstResponse), thread_ts: threadId });
+            console.log(`[escalate] ts=${threadId} reason="${result.reason}"`);
+            if (isFirstResponse) logInteraction({ ...baseLog, outcome: 'escalated', reason: result.reason });
             return;
         }
-    }
 
-    // Verificar si el autor del mensaje inicial es un usuario autorizado
-    if (isAuthorizedUser(originalUserId) || messageContainsMentionToAuthorizedUser(messageText)) return;
-    
-    // Verifica si el bot ya ha respondido en este hilo
-    const alreadyReplied = await hasBotRepliedInThread(threadId, channelId, 'start');
-
-    if (!alreadyReplied) {
-        // Si no ha respondido, envía el mensaje de "start"
-        const lang = await userMethods.getLanguageFromEmail(originalUserId);
-        await showMenu(say, message, 'start', lang);
-    } else {
-        console.log("El bot ya respondió en este hilo, no se enviará el mensaje de inicio nuevamente.");
+        const body = interpolateSubteamMentions(result.answer, subteams);
+        const text = buildReply(body, userId, isFirstResponse);
+        await say({ text, thread_ts: threadId, blocks: feedbackBlocks(text) });
+        console.log(`[answer] ts=${threadId} tokens_in=${result.usage?.input ?? '?'} tokens_out=${result.usage?.output ?? '?'}`);
+        if (isFirstResponse) {
+            logInteraction({
+                ...baseLog,
+                outcome: 'answered',
+                tokensIn: result.usage?.input ?? 0,
+                tokensOut: result.usage?.output ?? 0,
+            });
+        }
+    } catch (err) {
+        console.error('Error en answerWithLLM:', err);
+        const body = interpolateSubteamMentions(ERROR_TEMPLATE, subteams);
+        await say({ text: buildReply(body, userId, isFirstResponse), thread_ts: threadId });
+        if (isFirstResponse) logInteraction({ ...baseLog, outcome: 'errored', error: String(err.message || err) });
     }
 });
 
-// Manejo de las interacciones con los botones del menú
-app.action(/option_.+/, async ({ body, ack, say }) => {
+app.action(/^feedback_(positive|negative)$/, async ({ body, ack, client }) => {
     await ack();
-
-    const actionId = body.actions[0].action_id;
-    const selectedOption = actionId.replace('option_', '');
-    const threadTs = body.actions[0].value;
+    const action = body.actions[0];
+    const feedback = action.value;
+    const userId = body.user.id;
     const channelId = body.channel.id;
+    const messageTs = body.message.ts;
+    const threadTs = body.message.thread_ts || messageTs;
 
-    // Establecemos el idioma del mensaje por el email del usuario que interactúa
-    const lang = await userMethods.getLanguageFromEmail(body.user.id);
-    console.log(`Idioma detectado para la acción del usuario ${body.user.id}: ${lang}`);
+    let permalink = null;
+    try {
+        const res = await client.chat.getPermalink({ channel: channelId, message_ts: messageTs });
+        permalink = res.permalink;
+    } catch (err) {
+        console.error('No se pudo obtener el permalink del mensaje:', err);
+    }
 
-    await deletePreviousMessagesInThread(channelId, threadTs);
-    await showMenu(say, { ts: threadTs }, selectedOption, lang);
+    logFeedback({ feedback, userId, channelId, threadTs, messageTs, permalink });
+    console.log(`[feedback] ts=${threadTs} ${feedback} from=${userId} link=${permalink ?? '(sin link)'}`);
+
+    const ackText = feedback === 'positive'
+        ? '_Gracias por el feedback ✓_'
+        : '_Gracias por el feedback. Vamos a revisar la respuesta._';
+
+    const originalText = body.message.text || '';
+    const newText = `${originalText}\n\n${ackText}`;
+
+    try {
+        await client.chat.update({
+            channel: channelId,
+            ts: messageTs,
+            text: newText,
+            blocks: [{ type: 'section', text: { type: 'mrkdwn', text: newText } }],
+        });
+    } catch (err) {
+        console.error('Error actualizando mensaje con feedback:', err);
+    }
 });
 
-// Escuchar el evento de desconexión del servidor
 app.client.on('disconnect', async () => {
-    console.log('El bot ha sido desconectado. Intentando reconectar en 5 segundos...');
+    console.log('Bot desconectado, reintentando en 5s...');
     setTimeout(async () => {
         try {
             await app.start();
-            console.log('Bot reconectado con éxito.');
+            console.log('Bot reconectado.');
         } catch (error) {
-            console.error('Error al intentar reconectar el bot:', error);
+            console.error('Reconexión falló:', error);
         }
-    }, 5000); // Esperar 5 segundos antes de intentar reconectar
+    }, 5000);
 });
 
-// Inicia la aplicación
 (async () => {
     try {
         await app.start();
-        console.log('Bot ejecutándose');
+        console.log(`Bot ejecutándose con Gemini.`);
     } catch (error) {
         console.error('Error al iniciar el bot:', error);
-        setTimeout(async () => {
-            try {
-                await app.start();
-                console.log('Intento de reconexión exitoso.');
-            } catch (reconnectError) {
-                console.error('Error en el intento de reconexión:', reconnectError);
-            }
-        }, 5000);
+        process.exit(1);
     }
 })();

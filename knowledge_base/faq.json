@@ -1,0 +1,72 @@
+{
+    "version": "1.2.1",
+    "last_updated": "2026-05-05",
+    "entries": [
+        {
+            "id": "stats-access",
+            "topic": "Acceso a Stats / Admins (gestionado por TS)",
+            "question": "Necesito acceso a Stats o a los Admins, o tengo problemas para entrar",
+            "answer": "Tech Support gestiona los accesos a Stats. Para entrar usá https://stats.tiendanube.com (producción) o https://stats.nubestaging.com (staging). Para alta de acceso o ayuda con login, iniciá el workflow *Stats* en #tech-support (botón 'Iniciar flujo de trabajo'). Si el problema es uno de estos casos puntuales, fijate primero en las entradas específicas de la FAQ antes de iniciar el flujo: 'no se encontró cuenta para el email', 'admin redirige a tienda de prueba', 'contraseña incorrecta en admin', '2FA inválido'."
+        },
+        {
+            "id": "ticket-priority-zendesk",
+            "topic": "Prioridad de ticket en Zendesk",
+            "question": "Necesito que prioricen un ticket que mandé a TS",
+            "answer": "Para pedir prioridad de un ticket en Zendesk, usá el workflow *Ask Priority for TS Ticket* en #tech-support. Tech Support L2 analiza todas las solicitudes de prioridad."
+        },
+        {
+            "id": "issue-triage",
+            "topic": "Triage de Issues",
+            "question": "Necesito que hagan triage de un issue",
+            "answer": "Tech Support L3 hace triage de la mayoría de los issues en hasta 48hs. Si necesitás priorizar el triage de un issue puntual, usá el workflow *Help with Issue* en #tech-support."
+        },
+        {
+            "id": "problem-triage",
+            "topic": "Triage de Problems",
+            "question": "Quiero abrir un Problem o que hagan triage de uno",
+            "answer": "El triage de Problems no se hace en #tech-support — lo maneja Tech Solutions. Escribí en su canal: https://nuvemshop.slack.com/archives/C01EC7NLF5Y."
+        },
+        {
+            "id": "services-not-managed-by-ts",
+            "topic": "Accesos NO gestionados por Tech Support",
+            "question": "¿Quién gestiona el acceso a (AWS, GitHub, Asana, Gmail, Amplitude, VPN, Slack, Datadog, etc.)?",
+            "answer": "Tech Support NO gestiona accesos a estas herramientas: AWS, DockerHub, Cursor, GitHub, Mongo Atlas, Opsgenie, Amplitude, Loggly, Google Workspace (Gmail, Drive, etc.), Jira, Slack, Datadog, Mural, VPN, Pritunl, Redash, Keeper, Zendesk, Zapier, Asana, entre otras. Las administra el equipo de Security: abrí un ticket en el board *Jira Security Team* o escribí en #security-public."
+        },
+        {
+            "id": "hardware-support",
+            "topic": "Soporte de hardware",
+            "question": "Tengo un problema con mi computadora / laptop / monitor / teclado / webcam",
+            "answer": "Tech Support no brinda soporte de hardware (computadoras, laptops, monitores, teclados, webcams, etc.). El equipo que se encarga es IT Support: abrí un ticket en el board *Jira IT Support* o escribí en #it-support-global."
+        },
+        {
+            "id": "stats-admin-double-login",
+            "topic": "Login Stats vs Admin",
+            "question": "Estoy logueado en Stats pero el administrador me pide iniciar sesión, ¿está bien?",
+            "answer": "Sí, es comportamiento esperado. Stats y los administradores de Tiendanube/Nuvemshop tienen sistemas de login separados — tenés que iniciar sesión en ambos por separado, aunque uses los mismos datos."
+        },
+        {
+            "id": "stats-password-recovery-not-found",
+            "topic": "Recuperar contraseña — email no encontrado",
+            "question": "Al recuperar mi contraseña aparece 'No se encontró una cuenta para el email ingresado' o 'Não foi possível localizar o e-mail informado'",
+            "answer": "Pasa porque la contraseña de empleado no se recupera desde el flujo público (https://tiendanube.com/recuperar-contraseña ni https://nuvemshop.com.br/recuperar-senha). Reseteala directamente desde https://stats.tiendanube.com/resetPassword, o iniciá el workflow *Stats* en #tech-support para que TS te envíe un reset al mail."
+        },
+        {
+            "id": "admin-redirect-to-test-store",
+            "topic": "Admin redirige a tienda de prueba",
+            "question": "Al ingresar a cualquier administrador me redirige a mi tienda de prueba",
+            "answer": "Hay dos causas posibles:\n\n*Causa 1 — Iniciaste sesión con cuenta personal.* Tanto Stats como los administradores requieren login con tu email de empleado (el que se gestiona desde Stats), no con tu cuenta personal. Verificá el email activo en el menú de la cuenta del admin. Si es personal:\n• Cerrá sesión en el admin (Cerrar sesión / Sair).\n• Volvé a entrar con los datos de empleado (los mismos que usás en Stats).\n\n*Causa 2 — Tu email de empleado está cargado como usuario de esa tienda.* Entrá al admin de esa tienda > Configuraciones > Usuarios y notificaciones, ubicá tu email de empleado en la lista y eliminalo. Si no se puede eliminar, editalo a un mail ficticio (ej: tu.nombreLIBERADO@test.com). Después cerrá sesión y volvé a ingresar con los datos de empleado."
+        },
+        {
+            "id": "admin-wrong-password",
+            "topic": "Contraseña incorrecta en admin",
+            "question": "Puedo entrar a Stats pero los administradores me dicen 'Contraseña incorrecta'",
+            "answer": "Suele ser que la contraseña realmente está mal. Reseteala desde https://stats.tiendanube.com/resetPassword, o iniciá el workflow *Stats* en #tech-support para pedir un reset. Después ingresá a los administradores con el email y la nueva contraseña de empleado."
+        },
+        {
+            "id": "2fa-invalid",
+            "topic": "2FA inválido",
+            "question": "Escribo el código 2FA pero me dice que es inválido",
+            "answer": "Dos causas frecuentes:\n• Error de tipeo o el código expiró (duran ~30 segundos — esperá el siguiente).\n• La hora del dispositivo que genera el 2FA (celular u otro) está configurada manualmente. Cambiala a 'hora automática / vía internet' y volvé a probar.\n\nSi el problema persiste, reseteá el 2FA desde https://stats.tiendanube.com/reset2fa."
+        }
+    ]
+}
