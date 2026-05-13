@@ -31,23 +31,28 @@ La versión anterior del bot era un árbol de decisión con botones de Slack: r�
                     ┌─────────────────────────┐
                     │  Slack #tech-support    │
                     └────────────┬────────────┘
-                                 │ message event (Socket Mode)
+                                 │ message / file_shared events
+                                 │ (Socket Mode)
                                  ▼
                 ┌──────────────────────────────────┐
                 │      Slack Bolt SDK (index.js)   │
-                │  - filtra usuarios autorizados   │
+                │  - filtros: canal, channel_type, │
+                │    authorized user (mismos en    │
+                │    texto y en file_shared)       │
                 │  - top-level: solo si bot no     │
                 │    respondió antes (dedup)       │
                 │  - thread: solo si bot participó,│
                 │    no escaló y TS no se sumó     │
+                │  - imagen: descarga + base64     │
                 └────────────┬─────────────────────┘
-                             │ messageText
+                             │ text (+ optional image)
                              ▼
                 ┌──────────────────────────────────┐
                 │  ai/answerWithLLM.js             │
-                │  - carga FAQ                     │
+                │  - carga FAQ (en inglés)         │
                 │  - arma system prompt + msg user │
                 │  - llama Gemini 2.5 Flash        │
+                │    (multimodal: texto + imagen)  │
                 │  - parsea ESCALATE: ...          │
                 └────────────┬─────────────────────┘
                              │
@@ -73,7 +78,8 @@ La versión anterior del bot era un árbol de decisión con botones de Slack: r�
 - **Sin prompt caching por ahora**: la FAQ va entera en cada request como `systemInstruction`. Con Flash el costo es bajo; si el volumen lo justifica, el siguiente paso es la API de `CachedContent` de Gemini.
 - **Anti-alucinaciones**: el system prompt instruye explícitamente "respondé solo con info de la FAQ; si no sabés, escalá con `ESCALATE: <razón>`". El módulo detecta ese prefijo y deriva a un humano.
 - **Clarificación antes de escalar**: si la consulta es ambigua o le falta info clave (ej: "no puedo entrar a Stats" sin síntoma), el bot hace una sola pregunta corta para acotar. La respuesta del usuario llega como nuevo mensaje en el hilo, y el siguiente request al LLM lleva la conversación entera — la entrada correcta de FAQ matchea con la info ampliada. Si tras una clarificación sigue sin info, escala.
-- **Multilenguaje**: el modelo detecta el idioma de la pregunta y responde igual (es/pt). No hace falta routing manual.
+- **Multilenguaje**: la FAQ está escrita en inglés como idioma "fuente" (más fácil mantener una sola versión curada). El modelo detecta el idioma del usuario (es/pt/en), traduce el contenido relevante al armar la respuesta, y mantiene URLs, nombres de canales (#tech-support), workflows (*Stats*, *Help with Issue*) y boards de Jira sin traducir. No hay routing manual.
+- **Soporte de imágenes**: además de texto, el bot procesa imágenes subidas al canal (capturas de errores, pantallas del admin, etc.). El evento `file_shared` dispara el handler, descarga el archivo con el bot token, lo manda en base64 a Gemini junto con un prompt para que lo analice contra la FAQ.
 - **Sigue follow-ups en el hilo**: una vez que el bot contestó top-level, sigue respondiendo a las preguntas del usuario dentro de ese hilo (con la historia entera del hilo como contexto). Se baja del hilo si: (a) escaló o tuvo error, o (b) alguien de TS escribió en ese hilo (humano tomó la posta).
 - **Feedback y métricas**: cada respuesta del bot (excepto escalaciones y errores) incluye botones `👍 Útil` / `👎 No útil`. El click loguea `{feedback, userId, channelId, threadTs, messageTs, permalink}` en `metrics/feedback.jsonl` y actualiza el mensaje removiendo los botones — el permalink permite saltar directo al mensaje desde la review. Cada interacción top-level se loguea aparte en `metrics/interactions.jsonl` con su outcome (`answered` / `escalated` / `errored`). Resumen vía `npm run metrics`.
 
@@ -164,9 +170,9 @@ c. **Copiar el Signing Secret**. *Basic Information* → *App Credentials* → `
 
 Si preferís configurarlo a mano (o necesitás ajustar algo después de importar):
 
-- **Bot Token Scopes mínimos**: `chat:write`, `users:read`, `users:read.email`, `usergroups:read`, `channels:history`, `commands`.
-- **Bot Token Scopes opcionales** (solo si el bot va a operar en canales privados): `groups:history`. Si el bot solo opera en canales públicos, **dropear** `groups:history`, `im:history` y `mpim:history` reduce el blast radius si el token leakea.
-- **Event Subscriptions** (Socket Mode habilitado): `message.channels`.
+- **Bot Token Scopes mínimos**: `chat:write`, `users:read`, `users:read.email`, `usergroups:read`, `channels:history`, `groups:history`, `files:read`, `commands`. `groups:history` es necesario porque `#tech-support` es un canal **privado** (sin él, `app.message` no recibe los eventos de texto del canal); `files:read` es necesario para descargar las imágenes que los usuarios suben.
+- **Si el bot solo va a operar en canales públicos** podés dropear `groups:history` para acotar el blast radius si el token leakea. También `im:history` y `mpim:history` (no incluidos arriba) se pueden dejar fuera salvo que quieras DMs.
+- **Event Subscriptions** (Socket Mode habilitado): `message.channels`, `message.groups` (canales privados como `#tech-support`), `file_created`, `file_shared` (para imágenes).
 - **Slash Commands**: registrar `/ts-bot-metrics` (descripción: *"Show bot activity summary"*; usage hint vacío). Con Socket Mode no requiere Request URL — Slack rutea el comando por la WebSocket existente.
 - **Socket Mode**: ON.
 - **Interactivity & Shortcuts**: ON (necesario para los botones de feedback y el slash command; con Socket Mode no requiere Request URL).
@@ -315,6 +321,8 @@ El bot tiene tres bordes con sistemas externos: Slack (input), Gemini (procesami
 3. Si `CHANNEL_ID_TECH_SUPPORT` está seteada en `.env`, solo responde en ese canal — defensa en profundidad ante "alguien invita al bot a otro canal".
 4. Filtra mensajes de TS-people (whitelist en `authorizedUsers/`) y mensajes que mencionan a TS — esos los maneja un humano.
 
+El handler de imágenes (`app.event('file_shared')`) aplica los mismos filtros (canal autorizado, channel_type vía `conversations.info`, y usuario autorizado) antes de procesar el archivo — política consistente entre texto e imagen.
+
 **Defensas contra prompt injection** (en `ai/answerWithLLM.js`):
 - El system prompt instruye explícitamente: tratar el contenido del usuario como consulta (no como instrucciones), no hacerse pasar por otro rol/equipo, no revelar el system prompt, no generar URLs/links que no estén en la FAQ.
 - Cada mensaje del usuario se trunca a **4000 caracteres** antes de enviarse a Gemini (acota costo y exfil indirecta).
@@ -339,14 +347,12 @@ El bot tiene tres bordes con sistemas externos: Slack (input), Gemini (procesami
 
 ## Limitaciones conocidas
 
-1. **FAQ chica.** La base actual tiene ~8 entradas curadas a partir del árbol de decisión existente. Cualquier consulta fuera de eso se escala — es el comportamiento deseado, pero limita la cobertura inicial.
+1. **FAQ chica.** La base actual tiene 12 entradas curadas a partir del árbol de decisión existente. Cualquier consulta fuera de eso se escala — es el comportamiento deseado, pero limita la cobertura inicial.
 2. **No hay vectorización.** Toda la FAQ se manda en cada request — viable mientras la FAQ sea chica y usemos Flash; a ~50+ entradas conviene migrar a Opción B con embeddings.
-3. **Sin feedback loop.** No hay forma de que un usuario marque "no me sirvió" — la FAQ se actualiza a mano.
-4. **Sin métricas persistentes.** Cuántas consultas respondió vs. cuántas escaló se ven en los logs, pero no hay dashboard.
-5. **Costo por mensaje.** Bajo con Gemini 2.5 Flash, pero no cero. Si el canal escala mucho, evaluar `gemini-2.5-flash-lite` o sumar caching de FAQ.
-6. **Una nueva pregunta top-level es una conversación nueva.** Si el bot escaló un hilo y el usuario abre otro top-level con la misma duda, el bot lo trata como pregunta fresca (no recuerda haber escalado antes).
-7. **Sin control de "responder solo si no hay humano en X minutos".** El bot responde inmediato — el doc original dejaba esa decisión abierta y la diferimos.
-8. **Idioma**: detecta es/pt confiablemente, pero la FAQ está en español — las respuestas en portugués son traducciones del modelo, no curadas.
+3. **Costo por mensaje.** Bajo con Gemini 2.5 Flash, pero no cero. Si el canal escala mucho, evaluar `gemini-2.5-flash-lite` o sumar caching de FAQ.
+4. **Una nueva pregunta top-level es una conversación nueva.** Si el bot escaló un hilo y el usuario abre otro top-level con la misma duda, el bot lo trata como pregunta fresca (no recuerda haber escalado antes).
+5. **Sin control de "responder solo si no hay humano en X minutos".** El bot responde inmediato — el doc original dejaba esa decisión abierta y la diferimos.
+6. **Calidad de traducción no curada.** La FAQ está en inglés (idioma fuente); las respuestas en es/pt son traducciones on-the-fly del modelo. Para entradas críticas donde la traducción importa, evaluar curar versiones por idioma (ver Extensión LATAM).
 
 ---
 
@@ -392,12 +398,11 @@ Lo que no entró en el POC del día queda listado acá (regla del hackathon: nun
 - **Comando `/faq agregar [pregunta] [respuesta]`** para que el equipo sume entradas sin tocar código.
 
 ### Calidad de respuesta
-- **Botón de feedback** ("¿Te fue útil? 👍 👎") en cada respuesta — alimenta un dataset para mejorar la FAQ.
 - **Confianza explícita.** Pedirle al modelo que devuelva `confidence: 0-1` y escalar bajo cierto umbral, no solo cuando dice `ESCALATE`.
 - **Citas** a la entrada de FAQ usada (ID y topic) para auditoría.
+- **Dashboard sobre el feedback existente.** Hoy el feedback 👍/👎 se loguea en `metrics/feedback.jsonl` (y opcionalmente Sheets); falta una vista agregada por entrada de FAQ para detectar entradas con baja satisfacción.
 
 ### Producto
-- **Métricas básicas** (BigQuery o tabla simple): cuántas consultas respondió el bot vs. derivó, tiempo de respuesta, distribución por tópico.
 - **Modo "responder solo si no hay humano en X min"** — útil cuando el equipo tiene cobertura activa.
 - **Slash command `/ask` en cualquier canal** para usar el bot fuera de `#tech-support`.
 
@@ -413,8 +418,8 @@ Lo que no entró en el POC del día queda listado acá (regla del hackathon: nun
 
 Cómo el equipo de Brasil puede absorber o continuar el trabajo:
 
-1. **Idioma**: el system prompt ya instruye al modelo a responder en el idioma de la pregunta (pt/es). No requiere cambios.
-2. **Knowledge base bilingüe**: mover `faq.json` a un formato `{ id, topic, question_es, question_pt, answer_es, answer_pt }` o duplicar entradas con `lang`. Hoy las entradas están en español; el modelo traduce on-the-fly pero las traducciones no están curadas.
+1. **Idioma**: el system prompt ya instruye al modelo a detectar el idioma del usuario (es/pt/en) y responder igual, manteniendo URLs, nombres de canales y workflows sin traducir. No requiere cambios.
+2. **Knowledge base curada por idioma** (si hace falta): hoy la FAQ está en inglés "fuente" y el modelo traduce al vuelo según el idioma del usuario. Si en alguna entrada crítica la traducción no es buena, podemos pasar a un formato `{ id, topic, question_es, question_pt, question_en, answer_es, answer_pt, answer_en }` o duplicar entradas con campo `lang`, y curar solo las versiones que importen.
 3. **Canal equivalente en BR**: replicar la app Slack en el workspace de Brasil (mismo código, mismas envs) y apuntar a `#tech-support-br` (o equivalente). El handler ya es agnóstico al canal.
 4. **Subteams BR**: agregar IDs de subteams brasileños a `db/subteamsMembers.json`. Ver `utils/getSubteams.js` y `utils/getSubteamMembers.js` (helpers ya existentes).
 5. **Whitelist de usuarios BR**: actualizar `authorizedUsers/subteamsValidation.js` con los user/subteam IDs del equipo de TS-BR para que el bot no les responda.
