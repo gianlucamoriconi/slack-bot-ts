@@ -34,12 +34,17 @@ oauth_config:
       - users:read.email
       - usergroups:read
       - channels:history
+      - groups:history
+      - files:read
       - commands
 
 settings:
   event_subscriptions:
     bot_events:
       - message.channels
+      - message.groups
+      - file_created
+      - file_shared
   interactivity:
     is_enabled: true
   socket_mode_enabled: true

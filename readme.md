@@ -350,6 +350,38 @@ El bot tiene tres bordes con sistemas externos: Slack (input), Gemini (procesami
 
 ---
 
+## Funcionalidades
+
+### 🤖 Respuestas Automáticas
+- Responde consultas sobre procesos, accesos y herramientas usando la base de conocimiento
+- Soporte para mensajes de texto e **imágenes**
+- Reintento automático ante errores temporales de Gemini
+
+### 🖼️ Soporte de Imágenes
+El bot puede analizar imágenes subidas al canal:
+- Capturas de pantalla de errores
+- Interfaces de Tiendanube/Nuvemshop
+- Mensajes de error técnicos
+
+**Cómo usar:**
+1. Sube una imagen al canal
+2. El bot la analizará automáticamente
+3. Recibirás una explicación técnica basada en la FAQ
+
+**Nota:** Solo procesa imágenes (PNG, JPG, etc.), ignora otros tipos de archivos.
+
+### 📊 Métricas y Feedback
+- Comando `/ts-bot-metrics` para ver estadísticas del bot
+- Sistema de feedback con botones 👍/👎 en cada respuesta
+- Logs detallados de interacciones y errores
+
+### 🔄 Reintentos Inteligentes
+- Si Gemini tiene un pico de demanda (error 503), el bot espera 5 segundos y reintenta automáticamente
+- Solo un reintento para no demorar demasiado
+- Si falla nuevamente, escala al equipo humano
+
+---
+
 ## Próximos pasos
 
 Lo que no entró en el POC del día queda listado acá (regla del hackathon: nunca se descarta, se documenta).

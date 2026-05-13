@@ -17,9 +17,9 @@ const authorizedUsersGroups = {
 // Whitelist manual: users que no pertenecen a los subteams pero deben tener
 // permisos del bot (ej: testers, admins externos al equipo TS).
 const manualAuthorizedUsers = [
-    'U07QC5UQU0N',
-    'U0B1JTLLN2X',
-    'U0B1JTNJ5QB',
+    // 'U07QC5UQU0N',
+    // 'U0B1JTLLN2X',
+    // 'U0B1JTNJ5QB',
 ];
 
 // Combinar todos los usuarios autorizados en una sola lista

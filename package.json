@@ -17,6 +17,7 @@
     "sheets:seed": "node scripts/sheets-seed.js",
     "export:csv": "node scripts/export-csv.js",
     "test": "node --test --test-reporter=spec utils/*.test.js ai/*.test.js",
+    "test:image": "node scripts/test-image.js",
     "getMessages": "node utils/getMessages.js",
     "getSubteams": "node utils/getSubteams.js",
     "getSubteamMembers": "node utils/getSubteamMembers.js",
